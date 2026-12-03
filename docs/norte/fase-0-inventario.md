@@ -1,143 +1,165 @@
 # Norte — Fase 0: inventário por ambiente
 
-Data: 02/12/2026. Escopo: inventário e decisão do que reaproveitar. Nada implementado.
+Atualizado em 03/12/2026. Escopo: inventário e decisão do que reaproveitar. Nada implementado, nenhuma escrita em Notion.
 
-Legenda: **verificado** = li o código ou consultei o Notion nesta sessão. **Informado** = veio do briefing ou do Patrão e não foi conferido.
-
----
-
-## 1. Huboox: painel existente
-
-### Situação: não examinado
-
-O código do painel está num projeto do **Sites do ChatGPT** (`appgprj_6ac42626b91081919f3ae0ee5c0d7cfe`, commit `45c8063c`), não no GitHub.
-
-O que tentei nesta sessão, sem sucesso:
-
-- **Integração Sites:** não existe nesta sessão (nenhuma ferramenta do Sites/ChatGPT disponível).
-- **URL publicada** (`huboox-metas-painel.huboox.chatgpt.site`): bloqueada pela política de rede do ambiente (403 no proxy). E ela só serviria o build compilado, não o código-fonte.
-- **GitHub:** os repositórios acessíveis (`VibeCodingHuboox`, `operator-os` e outros da conta) não contêm o painel. A busca de código do GitHub não está indexando estes repositórios.
-- **Artifacts do Claude:** os quatro chamados "Tasks" são um modelo genérico vazio, sem relação com o painel.
-- **Notion Huboox:** é outra conta e o conector desta sessão só enxerga "Luiz's Notion" (Pessoal).
-
-**Consequência:** não dá para dizer o que é reaproveitável do painel. A decisão fica pendente até o código chegar aqui.
-
-### Para destravar
-
-Um destes caminhos:
-
-1. No Sites, exportar ou enviar o repositório de origem para um repositório no GitHub da conta (privado), e eu anexo à sessão.
-2. Baixar o código (zip) e subir num repositório privado.
-
-### Arquitetura descrita (informado, não verificado)
-
-- React + TypeScript + Vinext, rodando em Cloudflare Workers.
-- O navegador chama rotas do próprio painel; o servidor fala com o Notion usando uma credencial de ambiente.
-- D1 auxiliar guarda o início de status registrado pelo painel; o Notion continua sendo a fonte.
-- Arquivos de interesse para o adaptador comum, quando o código chegar: `app/api/notion/route.ts`, `app/api/tasks/route.ts`, `lib/tasks.ts`, `lib/goals.ts`, `lib/goal-parser.ts`, `lib/periods.ts`, `lib/notion-content.ts`, `lib/weekly-goal-completion.ts`.
-
-### O que conferir no código do painel
-
-1. **Acoplamento a uma conta só:** credencial, IDs de base e nomes de propriedade fixos no código, ou já parametrizados.
-2. **Versão da API do Notion:** `database_id` (2022-06-28) ou `data_source_id` (2025-09-03). As bases do Pessoal estão identificadas por data source (`collection://`).
-3. **Fuso horário:** como "hoje" e "semana" são calculados. Precisa ser America/Sao_Paulo, não UTC.
-4. **D1:** o que exatamente é gravado, e se isso entra em conflito com as premissas "sem verdade paralela" e "não inventar fotografia de estado anterior".
-5. **Conclusão de meta semanal:** onde roda (na requisição do usuário ou em rotina agendada) e se respeita vínculo explícito tarefa↔meta.
-6. **Totais com vínculos múltiplos:** se o relatório conta uma tarefa duas vezes quando ela tem duas metas.
-7. **Autenticação do próprio painel:** quem consegue abrir e editar hoje.
+Legenda: **verificado** = li o código, rodei os testes ou consultei o Notion nesta sessão. **Informado** = veio do Patrão e não foi conferido.
 
 ---
 
-## 2. Achado lateral: `operator-os` (GameOS + proxy Notion) — verificado
+## 1. Painel Huboox — verificado
 
-Repositório privado `LuizFStival/operator-os`. **Não é o painel Huboox**, mas já resolve parte do problema e define uma stack.
+Fonte: zip "Huboox-Codigo-e-Estrutura-Copilot", exportação do Sites, commit `45c8063c`. Os 163 arquivos conferem com os hashes do `SOURCE-MANIFEST.json`. **82 de 82 testes passam** (`node --test tests/*.test.cjs`). O código não foi copiado para nenhum repositório: ele contém IDs das bases da Huboox e serve só de referência.
 
-| Peça | O que é | Reaproveitável? |
+### 1.1 Reaproveitável quase como está (regras puras, com testes)
+
+| Arquivo | O que faz | Por que serve ao Norte |
 |---|---|---|
-| `decisions/001-notion-como-fonte-de-verdade.md` | ADR: Notion como fonte, sem banco próprio até haver limite real | Sim, como decisão. Bate com as premissas do Norte |
-| Stack padrão (`CLAUDE.md`) | TypeScript, Cloudflare Workers + Pages | Sim. Coincide com o que foi descrito para o painel Huboox |
-| `apps/notion-proxy/src/index.ts` | Worker que guarda o token como secret, lista branca de bases, confere a base de origem da página antes de um PATCH | O **padrão** sim (lista branca + checagem de base de origem = "escrita só na base de origem"). O código não, ver problemas abaixo |
-| `apps/gameos/notion-provider.js` | Mapeamento de propriedades e paginação, no navegador | Só como referência; o mapeamento é específico do GameOS |
+| `lib/periods.ts` | Semana civil, semana de planejamento do mês (versionada por `MONTHLY_WEEK_POLICY_FROM`), mês, intervalo livre, inferência do ano | É o coração do "hoje / semana / mês". Já preserva a numeração histórica |
+| `lib/tasks.ts` → `day`, `onDay`, `taskLate`, `addDays`, `monday`, `validDate` | Datas em America/Sao_Paulo, tarefa ativa no dia, atraso | Atende a premissa de fuso. `day()` converte datetime para o dia local |
+| `lib/goal-execution.ts` | Avanço da meta: deduplica tarefas por ID, conta só a unidade de execução (pai/subtarefa), devolve `percent: null` quando o vínculo é parcial | Atende "múltiplos vínculos não inflam totais" e "não presumir relação" |
+| `lib/management.ts` | Normaliza status com e sem acento, Concluído/Concluída, tipo de meta | Útil para bases com vocabulários diferentes |
+| `lib/task-activity.ts`, `lib/reports.ts`, `lib/cockpit.ts` | Entregas por período, por pessoa e projeto, concluídas em atraso | Relatórios e a visão Semana |
+| `lib/weekly-recovery.ts` | Prazo original × novo prazo, concluída em atraso, continuidade de tarefa entre semanas | Atende "reagendamento preserva prazo original" |
+| `lib/notion-content.ts` | Lê blocos paginados com limites; `assertChecklistOwner` confere que o checklist pertence à tarefa antes de marcar | Recebe a função de acesso ao Notion por parâmetro: já pronto para várias conexões |
+| `tests/` | Regressões com provedor simulado | Vão junto com as libs |
 
-Problemas encontrados (não corrigir lá sem pedir, só não repetir no Norte):
+### 1.2 Reaproveitável depois de parametrizar por conexão
 
-- **O proxy não tem autenticação.** CORS não é controle de acesso: quem souber a URL do Worker consegue ler e escrever nas quatro bases liberadas. Isso fere o item 7 do briefing.
-- **Um token só**, sem noção de ambiente.
-- **API 2022-06-28** (`database_id`).
-- **Data em UTC:** `new Date().toISOString().split('T')[0]` grava o dia seguinte depois das 21h em São Paulo.
-- **As bases do GameOS não existem no Notion Pessoal** (ou não estão compartilhadas com o conector): `37e2c714…` retorna 404. E o `CLAUDE.md` lista IDs diferentes dos que estão no código. Precisa confirmar se o GameOS está morto; se estiver, ele não entra no Norte.
+Hoje isso está fixo na Huboox:
+
+- **IDs de base:** `TASK_SOURCE` e `GOAL_SOURCE` em `lib/tasks.ts`; `GOALS` e `PROJECTS` em `app/api/notion/route.ts`. `lib/weekly-goal-completion.ts` importa as constantes direto.
+- **Nomes de propriedade:** `parseTask` lê `'Nome da tarefa'`, `'Ínício'` (com acento errado, mas é o nome literal), `'Meta relacionada'`, `'Concluído em'`… `parseGoal` lê `Meta`, `Tipo`, `Mês`, `Semana`, `'Meta mensal'`.
+- **Vocabulário de status:** `TASK_STATUSES` (sete status da Huboox). Tarefa usa "Concluído", meta usa "Concluída".
+- **Token único:** `env.NOTION_TOKEN`, lido dentro das rotas.
+
+Caminho: cada conexão passa a ter um **mapa de schema** (IDs, nomes de propriedade, status), e os parsers e `taskProperties` passam a recebê-lo. O padrão de segurança das rotas se mantém: validar ID, conferir que a página pertence à base autorizada (`ownedPage`), versão por `last_edited_time` (409 se mudou), lista branca de campos.
+
+### 1.3 Depende do Sites e precisa ser trocado
+
+| Peça | Situação |
+|---|---|
+| `app/chatgpt-auth.ts` | Confia nos cabeçalhos `oai-authenticated-user-*` que o Sites injeta. Fora do Sites, qualquer navegador poderia forjar esses cabeçalhos. **Precisa de login próprio** |
+| `build/sites-*`, `build/connector-preview-*`, `scripts/connector-preview/`, `lib/connector-*`, `.openai/hosting.json`, `scripts/sites-env.*` | Infraestrutura do Sites. Não entra |
+| `cloudflare:workers` `env`, binding D1 | Funciona em Cloudflare Workers comum, só muda a configuração (`wrangler.toml`) |
+| `app/globals.css` (124 KB), `components/ui/` | Identidade visual da Huboox e kit shadcn. O Norte é mobile primeiro e mais enxuto; pode usar só partes |
+
+### 1.4 D1 (tempo no status) e as premissas
+
+`lib/status-tracking.ts` grava, por tarefa, o status, a versão da página e desde quando ela está naquele status. **Não vira verdade paralela:** o valor só aparece se a versão da página no Notion for a mesma gravada. Qualquer edição feita direto no Notion apaga a informação em vez de mostrar dado velho.
+
+Ajuste necessário: a chave é só `task_id`. Com três conexões, passa a ser `(conexão, task_id)`.
+
+### 1.5 Conclusão da meta semanal
+
+`completeWeeklyGoals` roda na própria requisição de concluir a tarefa:
+
+1. Confere que a meta é da base de metas, semanal e não concluída.
+2. Busca todas as tarefas vinculadas.
+3. Exige que a conclusão já apareça na consulta.
+4. Recusa se algum vínculo estiver parcial.
+5. Só então muda a meta para "Concluída" e confere a resposta.
+
+Se falhar, a tarefa continua salva e a meta fica marcada para nova tentativa. Reaproveitável como está, com o mapa de schema.
+
+### 1.6 Pontos de atenção
+
+- **Ano inferido:** as bases da Huboox não têm campo Ano; `planningYear` deduz pelo prazo, início ou criação. Nas bases novas do Pessoal, isso some se houver data.
+- **Limite de 2.000 registros por base** (20 páginas × 100). Acima disso a rota pede filtro no servidor. No Pessoal, o Check diário cresce 365 linhas por ano: precisa de filtro por data desde o início.
+- **Sem compare-and-swap no Notion:** existe janela entre conferir a versão e gravar. O README já registra isso.
+
+---
+
+## 2. `operator-os` e GameOS — verificado
+
+**Operator OS** é o repositório guarda-chuva: Notion como fonte de verdade, GitHub, skills, decisões (ADR) e os módulos. **GameOS** é um desses módulos: a interface gamificada (XP, quests, virtudes), um HTML de 2.500 linhas com um proxy Notion.
+
+Estado do GameOS:
+
+- As bases que ele usa não existem no Notion Pessoal (404).
+- O proxy não tem autenticação.
+- O cálculo de data é em UTC.
+- O `CLAUDE.md` do `operator-os` está desatualizado: fala do Bloco 1 (ago–out) e lista IDs de base diferentes dos que estão no código.
+
+Proposta: o **Norte entra como módulo novo, `apps/norte`, dentro do `operator-os`**, e substitui o GameOS como a interface pessoal. O GameOS fica congelado. Gamificação, se quiser, volta depois como camada em cima dos dados do Norte. O placar e o "cume" do Diário já são uma forma disso.
+
+O que se aproveita do `operator-os`:
+
+- ADR-001 (Notion como fonte).
+- Stack Cloudflare Workers.
+- No proxy: a ideia de lista branca de bases e de conferir a base de origem antes de editar. O código não.
 
 ---
 
 ## 3. Ambiente Pessoal ("Luiz's Notion") — verificado
 
-O conector desta sessão é dessa conta. Conferi os schemas de Objetivos/Projetos e Missões, e as páginas Painel do Norte e Diário de Bordo (semana 45).
+Schemas conferidos: Objetivos/Projetos e Missões. Páginas lidas: Painel do Norte e Diário de Bordo (semana 45).
 
-Diferenças em relação ao briefing:
+| Item | Notion hoje |
+|---|---|
+| Missões → Área | `select` com **Business** e **Pessoal**. Falta **Profissional** |
+| Objetivos → Área | `multi_select` com Pessoal e Business. Falta Profissional |
+| Diário → placar | Checkboxes Pessoal, Profissional, **Empresarial** |
+| Objetivos → relação com Missões | Chama-se "Tarefas" |
+| Missões → datas | Só `Prazo`. Tem `Bloco`. Não tem início nem mês |
+| Metas da semana | Texto livre ("3 entregas da semana" no Diário) e checklist na página Painel do Norte |
 
-| Item | Briefing | Notion hoje |
+### Áreas (decidido pelo Patrão em 03/12)
+
+| Área | O que é | Ambiente Notion de origem |
 |---|---|---|
-| Missões → Área | "Área" | `select` (um valor só) com **Business** e **Pessoal**. Não existe Profissional |
-| Objetivos → Área | multi | `multi_select` com Pessoal e Business |
-| Nome das áreas | Pessoal, Profissional, Empresarial | Bases usam "Business". O Diário usa Pessoal/Profissional/Empresarial |
-| Objetivos → relação | "relação com Projetos" | A relação de Objetivos para Missões se chama **"Tarefas"**: a mistura missão/tarefa está até no nome |
-| Missões → datas | Prazo | Só `Prazo`. Não tem início nem mês. Tem `Bloco` (Bloco 1/2/3+) |
-| Missões → Status | — | Não iniciada · Em andamento · Concluído · Arquivada |
-| Objetivos → Status | — | Não iniciada · Planejando · Em andamento · Pausado · Concluído · Cancelado |
+| **Business** | Huboox | Notion Huboox. Também aparece no Pessoal, nas missões pessoais ligadas à Huboox |
+| **Profissional** | A empresa onde trabalha (Arco) | Ambiente Profissional (a mapear) |
+| **Pessoal** | Vida pessoal | Notion Pessoal |
 
-Outros pontos:
+**Área ≠ ambiente.** O ambiente diz em qual Notion o registro mora e para onde a edição volta. A área é a classificação. Uma missão "Business" do Notion Pessoal continua sendo editada no Notion Pessoal.
 
-- **As metas da semana existem hoje, mas como texto livre:** campo "3 entregas da semana" no Diário de Bordo, mais uma checklist solta na página Painel do Norte. A base nova de Metas da Semana substitui as duas.
-- **Painel do Norte** (página "Mark 1") já reúne Check diário e revisões de domingo dentro do Notion.
-- Não reconferi a contagem "5 de 8 missões com Foco ligado".
+Ajustes no Notion, a fazer pelo Patrão:
 
-Para a base nova de Metas da Semana: decidir um vocabulário único de área (sugestão: Pessoal / Profissional / Empresarial) e mapear "Business" → Empresarial no adaptador, ou renomear no Notion.
+- Adicionar a opção "Profissional" na Área de Missões e de Objetivos.
+- Tratar a coluna "Empresarial" do Diário como Business: renomear a coluna, ou o adaptador mapeia.
 
 ---
 
 ## 4. Ambiente Profissional — não mapeado
 
-Indícios de onde ele mora hoje (sem conferir):
-
-- Placar "Profissional" no Diário de Bordo (AVD, tutorial do livro digital).
-- Documentos no Claude: "Entregas 2026 — AVD 2026.2", "Cronograma do tutorial LD até 11/12".
-
-Ou seja: hoje parece não haver uma base de tarefas profissionais. Continua como Fase 3.
+Indícios: placar "Profissional" no Diário (AVD, tutorial do livro digital) e documentos no Claude ("Entregas 2026 — AVD 2026.2", "Cronograma do tutorial LD"). Parece não haver base de tarefas. Fase 3.
 
 ---
 
 ## 5. Perguntas abertas
 
-| # | Pergunta | Resposta atual |
+| # | Pergunta | Resposta |
 |---|---|---|
-| 1 | Stack do painel Huboox e o que é reaproveitável | Stack **informada**: React + TS + Vinext em Workers + D1. Reaproveitamento **pendente**: código não acessado |
-| 2 | Onde hospedar | Recomendação: Cloudflare Workers. É a stack do painel e do `operator-os`, e já existe uma conta (`stival-os.workers.dev`). Atende a exigência do conector do Claude: URL pública em HTTPS na porta 443 |
-| 3 | Onde mora o Profissional | Ver seção 4. Provavelmente não existe base ainda |
-| 4 | Conector MCP remoto no Claude | **Sim.** Conectores personalizados (MCP remoto) funcionam nos planos Free (limite de 1), Pro, Max, Team e Enterprise, com login OAuth. O servidor precisa estar na internet pública em HTTPS/443. A opção "sem login" deixaria qualquer pessoa com a URL usar o conector, e o item 7 proíbe isso, então o servidor tem de implementar OAuth. Falta confirmar o plano da conta |
+| 1 | Stack do painel e o que reaproveitar | React 19 + TypeScript + Vinext em Cloudflare Workers, D1 auxiliar, API Notion 2025-09-03. Reaproveitar: seção 1.1 inteira e a 1.2 depois de parametrizar. Trocar: autenticação e build do Sites (1.3) |
+| 2 | Onde hospedar | Cloudflare Workers, mesma plataforma do painel e do `operator-os`. Atende o conector do Claude (HTTPS público, porta 443) |
+| 3 | Onde mora o Profissional | Seção 4 |
+| 4 | Conector MCP no Claude | Conector personalizado (MCP remoto) funciona nos planos Pro e Max com OAuth. Claude Code na nuvem já exige Pro ou superior, então o plano atual atende. O servidor precisa de OAuth próprio; "sem login" fere o item 7 |
 
 Fontes da pergunta 4: [Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/remote-mcp).
 
 ---
 
-## 6. Proposta de arquitetura (para decidir, não implementada)
+## 6. Proposta para a Fase 1 (a aprovar)
 
-**Isolamento de credenciais.** O briefing pede que nenhum adaptador enxergue o token do outro. Num Worker único, todos os secrets ficam no mesmo `env`, e o isolamento depende só da disciplina do código. A proposta:
-
-- Um Worker por ambiente (`norte-huboox`, `norte-pessoal`, depois `norte-profissional`), cada um com **só o seu** token, lista branca das próprias bases e checagem de base de origem antes de qualquer escrita.
-- Um Worker de entrada (API da PWA + servidor MCP + OAuth) que **não tem token do Notion** e fala com os adaptadores via Service Bindings, sem rota pública para eles.
-
-**Modelo comum:** o `Item` do briefing, com `ambiente` e `base` obrigatórios e o fuso aplicado no adaptador.
-
-**Notion API:** 2025-09-03 (data sources).
-
-Esta proposta depende do que o código do painel Huboox mostrar. Se o painel já tiver uma camada Notion parametrizável, o adaptador Huboox nasce dela.
+1. **Bases novas do Pessoal com o mesmo formato da Huboox.**
+   - Uma base **Metas** com `Tipo` (Mensal/Semanal), `Mês`, `Semana`, relação `Meta mensal`, Status, Prazo e Área.
+   - Uma base **Tarefas** com `Início`, `Entrega`, `Prazo original`, `Concluído em`, Prioridade, Status, `Meta relacionada`, `item principal`/`Subitem`, Área.
+   - Assim o adaptador Pessoal usa os mesmos parsers, só com outro mapa de schema.
+   - Isso **muda o briefing**, que previa usar Missões como meta mensal. As Missões ficariam como estão (histórico) ou seriam migradas. Precisa do seu ok.
+2. **Credencial nova para o Norte no Notion Huboox.** Integração interna própria, só com permissão de leitura nesta fase, compartilhada só com Metas, Projetos e Tarefas. O token do painel não é copiado.
+3. **Código:**
+   - Copiar a seção 1.1 (com os testes) para `operator-os/apps/norte`.
+   - Parametrizar a 1.2 com mapa de schema por conexão.
+   - Identidade composta `conexão + tipo + id` em tudo, inclusive na D1.
+4. **Isolamento:**
+   - Um Worker por ambiente, cada um só com o próprio token.
+   - Um Worker de entrada (app + MCP + login) sem token do Notion, falando com os adaptadores por Service Binding.
+5. **MCP somente leitura:** `listar_hoje`, `listar_semana`, `metas`, `pendencias`, `buscar`, cada item com `ambiente` e `url`.
 
 ---
 
-## 7. Decisões que dependem do Patrão
+## 7. Decisões pendentes
 
-1. **Código do painel:** enviar o repositório do Sites para o GitHub (privado) para eu examinar. Bloqueia o resto da Fase 0.
-2. **Onde o Norte vai morar:** app novo neste repositório, dentro do `operator-os` (que já tem o ADR e a stack), ou repositório próprio.
-3. **GameOS:** confirmar se está desativado.
-4. **Vocabulário de área:** Business ou Empresarial.
-5. **Plano da conta do Claude** que vai usar o conector.
+1. **Bases do Pessoal no formato da Huboox** (6.1), no lugar de Missões como meta mensal.
+2. **Qual semana o Norte usa.** A Huboox usa semana de planejamento do mês. Desde dezembro: Semana 1 = 01–06/12 e Semana 5 = 28–31/12; a virada de mês corta a semana em duas. O Diário Pessoal numera semanas do ano (Semana 45 = 09–15/nov). As duas terminam no domingo, então a revisão de domingo funciona com qualquer uma. Recomendação: usar a da Huboox em tudo, para uma regra só.
+3. **Mover estes documentos** para `operator-os/docs/norte/` quando o Norte for criado lá.
