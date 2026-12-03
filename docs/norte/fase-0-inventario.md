@@ -158,8 +158,44 @@ Fontes da pergunta 4: [Get started with custom connectors using remote MCP](http
 
 ---
 
-## 7. Decisões pendentes
+## 7. Decisões de 03/12/2026
 
-1. **Bases do Pessoal no formato da Huboox** (6.1), no lugar de Missões como meta mensal.
-2. **Qual semana o Norte usa.** A Huboox usa semana de planejamento do mês. Desde dezembro: Semana 1 = 01–06/12 e Semana 5 = 28–31/12; a virada de mês corta a semana em duas. O Diário Pessoal numera semanas do ano (Semana 45 = 09–15/nov). As duas terminam no domingo, então a revisão de domingo funciona com qualquer uma. Recomendação: usar a da Huboox em tudo, para uma regra só.
-3. **Mover estes documentos** para `operator-os/docs/norte/` quando o Norte for criado lá.
+1. **Pessoal no padrão da Huboox.** Meta mensal = missão grande, meta semanal = missão menor, e as tarefas abaixo delas. As bases novas seguem o formato da Huboox (6.1).
+2. **Escopo:** Huboox + Pessoal. O ambiente Profissional fica para depois. Objetivo: começar 2027 com o Pessoal organizado.
+3. **Semana no Pessoal:** segunda a domingo. Fecha no domingo com o Diário.
+4. **Semana na Huboox:** segue a regra do painel (Mês + Semana, cortada na virada do mês). Os encontros de segunda, terça e quinta são o ritmo de trabalho; não mudam os limites da semana no código.
+5. **Tela Semana do Norte:** segunda a domingo (`civilWeekPeriod`). As metas da Huboox entram pela sobreposição de datas (`goalInPeriod`). Exemplo: "Dezembro · Semana 5" (28–31/12) aparece na semana de 28/12 a 03/01.
+
+### Proposta de schema das bases novas do Pessoal (a aprovar antes de criar)
+
+**Metas** (substitui Missões para o que vier daqui pra frente):
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| Meta | título | |
+| Tipo | select | Mensal · Semanal |
+| Período | data com início e fim | Mensal: dia 1 ao último dia. Semanal: segunda a domingo. Elimina a dedução de ano que a Huboox precisa |
+| Área | select | Pessoal · Business · Profissional |
+| Status | status | Não iniciada · Em andamento · Concluída · Arquivada |
+| Meta mensal | relação → Metas | Só nas semanais. Vínculo explícito |
+| Objetivo | relação → Objetivos/Projetos | |
+| Resultado esperado | texto | Definição de pronto |
+
+**Tarefas:** mesmos nomes da Huboox, para o adaptador mudar o mínimo.
+
+| Campo | Tipo |
+|---|---|
+| Nome da tarefa | título |
+| Status | status: Não iniciada · Em andamento · Aguardando · Concluído · Arquivada |
+| Prioridade | select: Alta · Média · Baixa |
+| Início, Entrega, Prazo original, Concluído em | data |
+| Meta relacionada | relação → Metas |
+| item principal / Subitem | relação → Tarefas |
+| Área | select: Pessoal · Business · Profissional |
+
+Regras: 3 metas semanais por semana, uma por área. A área Profissional pode existir no Notion Pessoal mesmo sem o ambiente Profissional. Missões atuais ficam como histórico; as abertas são revisadas na hora de criar as metas de janeiro.
+
+### Pendente
+
+- Aprovar o schema acima e autorizar a criação das duas bases no Notion Pessoal.
+- Branch no `operator-os` para criar `apps/norte` e mover estes documentos para lá.
