@@ -20,8 +20,12 @@
 - Parágrafos curtos, de 1 a 3 linhas.
 - **Emojis: poucos e com cuidado**, de 1 a 3 por legenda, no fim das frases. Os dela: 💗 ✨ 🧸 🦷 🦖 😉 ❕
 
+## Capa séria, explicação próxima (pedido dela, dez/2026)
+- **Capa:** frase mais séria e informativa. "5 mitos sobre o dente de leite", não "sobre os dentinhos".
+- **Slides internos e legenda:** aí sim, intimista e informal: "Eu sei, eles querem fazer tudo sozinhos!", diminutivos, conversa.
+
 ## Vocabulário
-**Usa:** pequenos · pacientinhos · dentinho · sorrisinho · carinho · especiais · sapequinha · grandes hábitos · experiência positiva · brincadeiras · olhinhos curiosos · banguelinha · porto seguro · cuidado · tratamento · saúde, função e naturalidade
+**Usa (nas explicações e legendas; na capa, prefira a forma neutra):** pequenos · pacientinhos · dentinho · sorrisinho · carinho · especiais · sapequinha · grandes hábitos · experiência positiva · brincadeiras · olhinhos curiosos · banguelinha · porto seguro · cuidado · tratamento · saúde, função e naturalidade
 
 **Evita:**
 - Vender **serviço** em vez de **tratamento** ("pacote", "promoção", "procedimento rápido")

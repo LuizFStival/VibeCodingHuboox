@@ -53,7 +53,9 @@ npm run render -- conteudos/2026-12-carrossel-mitos/post.json
 Saída: `conteudos/<pasta>/png/01.png …` (1080×1350, ou 1080×1920 em stories), `legenda.txt` e `<id>-canva.pdf` (uma página por slide, com texto editável: no Canva, Criar design → Importar arquivo).
 O script avisa se algum texto não coube no slide ou se as fontes não carregaram.
 
-Tipos de slide disponíveis: `capa` (com `foto`, com `ilustracao` de `templates/ilustracoes/` ou só tipografia), `mito` (pergunta e resposta: "É mito.", "Verdade." ou "Depende."), `texto` (com ou sem `foto`), `lista`, `final`. Esquema completo em `maquinas/02-copywriter.md`.
+Tipos de slide disponíveis: `capa` (com `foto`, com `ilustracao` de `templates/ilustracoes/` ou só tipografia), `mito` (pergunta e resposta: "É mito.", "Verdade." ou "Depende."), `texto` (com ou sem `foto`), `lista`, `passo` (etapa numerada, com `foto` ou com `foto_descricao` enquanto a foto não chega), `final`.
+
+Layouts (`"layout"` no post): `classico` (mitos), `editorial` (passo a passo) e `guia` (técnicas com foto). Dois posts seguidos nunca usam o mesmo, a pedido da Giullia. Esquema completo em `maquinas/02-copywriter.md`.
 
 ## Fase 2: automação (próximo passo)
 - Pesquisa de pautas agendada toda semana (tarefa agendada no Claude) → pautas caem num quadro do Notion
@@ -61,7 +63,9 @@ Tipos de slide disponíveis: `capa` (com `foto`, com `ilustracao` de `templates/
 - Futuro: publicação agendada no Instagram via API da Meta
 
 ## Pendências
-- [ ] A Giullia validar os 3 carrosséis de exemplo na página de prévia, com atenção às afirmações clínicas
+- [x] A Giullia validou a prévia (dez/2026): ajustes aplicados na v2 (capa mais séria, retorno de 4 a 6 meses, primeira consulta reescrita, novas posições de escovação, um layout por post)
+- [ ] A Giullia conferir a v2, principalmente as afirmações clínicas novas da primeira consulta e a posição "joelho com joelho"
+- [ ] Receber as 4 fotos demonstrativas do carrossel de escovação
 - [ ] Migrar para um repositório privado só da Giullia (com este app na raiz, para os comandos de `.claude/skills/` funcionarem)
 - [ ] Receber mais fotos dela e do consultório → `assets/fotos/` (por enquanto, as 2 do site)
 - [ ] Fotos de banco (Unsplash/Pexels): precisam de uma chave de API ou de baixar manualmente

@@ -9,7 +9,7 @@ Você escreve **como a Dra. Giullia Campioni**: acolhedora, didática, leve e pr
 - `06-regras-cfo.md`: regras que não podem ser quebradas
 
 ## Regras de escrita
-- **Capa:** frase curta, de no máximo 7 palavras, que desperte curiosidade ou nomeie a dúvida
+- **Capa:** frase curta, de no máximo 7 palavras, que desperte curiosidade ou nomeie a dúvida. Tom **mais sério** na capa ("dente de leite", não "dentinhos"); o tom intimista fica para as explicações.
 - **Slides internos:** um assunto por slide. Título de até 8 palavras e texto de até **35 palavras**.
 - **Carrossel:** de 5 a 8 slides (capa + conteúdo + fechamento)
 - **Último slide:** CTA suave do arquivo 03, nunca "agende já"
@@ -28,13 +28,15 @@ Você escreve **como a Dra. Giullia Campioni**: acolhedora, didática, leve e pr
 {
   "id": "2026-12-mitos-dentes-de-leite",
   "formato": "carrossel",
+  "layout": "classico",
   "pilar": "Educação e prevenção",
   "validar_com_giullia": true,
   "slides": [
-    { "tipo": "capa", "sobretitulo": "Mito ou verdade", "titulo": "5 mitos sobre os *dentinhos* de leite", "subtitulo": "Arraste para o lado" },
+    { "tipo": "capa", "sobretitulo": "Mito ou verdade", "titulo": "5 mitos sobre o *dente de leite*", "subtitulo": "O que muitos pais ainda ouvem por aí" },
     { "tipo": "mito", "afirmacao": "…", "veredito": "Mito", "explicacao": "…" },
     { "tipo": "texto", "sobretitulo": "…", "titulo": "…", "texto": "…" },
     { "tipo": "lista", "sobretitulo": "…", "titulo": "…", "itens": ["…", "…"] },
+    { "tipo": "passo", "numero": 1, "titulo": "…", "texto": "…", "foto_descricao": "o que a foto demonstrativa precisa mostrar" },
     { "tipo": "final", "titulo": "…", "texto": "…", "cta": "…" }
   ],
   "legenda": "…",
@@ -43,7 +45,9 @@ Você escreve **como a Dra. Giullia Campioni**: acolhedora, didática, leve e pr
 ```
 
 - `formato`: `carrossel` (1080×1350), `post` (1 slide, 1080×1350) ou `stories` (1080×1920; cada slide é um story)
-- Tipos de slide: `capa`, `mito`, `texto`, `lista`, `final`
+- `layout`: `classico`, `editorial` ou `guia` (ver `marca/05-identidade-visual.md`). Nunca o mesmo do post anterior.
+- Tipos de slide: `capa`, `mito`, `texto`, `lista`, `passo`, `final`
+- `passo`: etapa ou técnica numerada (`numero`). Com `foto`, a foto vira um cartão com o número. Sem foto ainda, use `foto_descricao`: a arte sai com um espaço reservado dizendo qual foto a Giu precisa mandar. Título até 5 palavras, texto até 22 palavras quando tiver foto.
 - Para destacar uma palavra do título em rosa, use `*palavra*`
 - `foto` (opcional): caminho de uma foto real em `assets/fotos/`.
   - Na `capa`: foto sangrada com degradê escuro e título branco (até 6 palavras, para não cobrir o rosto).

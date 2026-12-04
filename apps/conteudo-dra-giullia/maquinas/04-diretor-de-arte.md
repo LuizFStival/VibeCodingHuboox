@@ -14,6 +14,8 @@ Os PNGs saem em `conteudos/<pasta-do-post>/png/` (`01.png`, `02.png`, …), na o
 - Texto cabe no slide sem cortar (se cortar: encurte o texto e volte ao Copywriter, nunca diminua a fonte)
 - Capa legível em miniatura (o título se lê no tamanho do grid do Instagram)
 - Logo com CRO presente em todos os slides
+- Layout diferente do post anterior (`classico`, `editorial`, `guia`)
+- Fotos pendentes (`foto_descricao` sem `foto`): avise a Giu quais fotos faltam antes de dar o post como pronto
 - No máximo uma palavra em destaque rosa por título
 - Foto de paciente só se houver termo assinado (ver `06-regras-cfo.md`)
 

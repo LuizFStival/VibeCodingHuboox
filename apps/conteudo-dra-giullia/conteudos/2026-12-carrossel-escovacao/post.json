@@ -1,17 +1,84 @@
 {
   "id": "2026-12-escovacao-sem-briga",
   "formato": "carrossel",
+  "layout": "guia",
   "pilar": "Educação e prevenção",
   "validar_com_giullia": true,
-  "status": "rascunho para aprovação",
+  "status": "v2: posições com fotos demonstrativas (aguardando fotos da Giu)",
   "slides": [
-    { "tipo": "capa", "ilustracao": "dente-escova", "sobretitulo": "Rotina de cuidado", "titulo": "Escovação sem *briga*", "subtitulo": "4 dicas para a hora de escovar os dentinhos" },
-    { "tipo": "texto", "sobretitulo": "Dica 1", "titulo": "Quem escova é você", "texto": "Até por volta dos 7 ou 8 anos, os pais escovam ou fazem a *revisão* final. O pequeno pode participar, mas o capricho fica com o adulto." },
-    { "tipo": "lista", "sobretitulo": "Dica 2", "titulo": "A quantidade de pasta", "itens": ["Até 3 anos: um grão de arroz", "A partir dos 3 anos: um grão de ervilha", "Sempre pasta com flúor, com a supervisão de um adulto"] },
-    { "tipo": "texto", "foto": "assets/fotos/site-hero-banner.png", "sobretitulo": "Dica 3", "titulo": "Vire *brincadeira*", "texto": "Escove os dentes do dinossauro primeiro, coloque uma música de 2 minutos e deixe o pequeno escolher a escova." },
-    { "tipo": "texto", "sobretitulo": "Dica 4", "titulo": "Uma posição que ajuda", "texto": "Apoie a cabeça do pequeno no seu colo ou fique atrás dele, de frente para o espelho. Assim você enxerga todos os dentinhos." },
-    { "tipo": "final", "sobretitulo": "Grandes hábitos", "titulo": "Cada dia conta um *pouquinho*", "texto": "Salve para lembrar na próxima escovação.", "cta": "Qual dica você vai testar hoje?" }
+    {
+      "tipo": "capa",
+      "ilustracao": "dente-escova",
+      "sobretitulo": "Rotina de cuidado",
+      "titulo": "Escovação sem *briga*",
+      "subtitulo": "Posições que facilitam, até nos dias mais difíceis"
+    },
+    {
+      "tipo": "texto",
+      "sobretitulo": "Antes de tudo",
+      "titulo": "Quem escova é você",
+      "texto": "Até uns 7 ou 8 anos, o adulto escova ou faz a *revisão* final. O pequeno pode participar, mas o capricho fica com você."
+    },
+    {
+      "tipo": "passo",
+      "numero": 1,
+      "foto_descricao": "Giu atrás de uma criança, as duas de frente para o espelho",
+      "titulo": "De frente para o espelho",
+      "texto": "Fique atrás e apoie a cabeça dele no seu corpo. Ótima para os que já colaboram."
+    },
+    {
+      "tipo": "passo",
+      "numero": 2,
+      "foto_descricao": "Criança deitada na cama, com a cabeça no colo de quem escova",
+      "titulo": "Deitado na cama",
+      "texto": "Cabeça no seu colo, você olhando de cima. Enxerga tudo, como no consultório."
+    },
+    {
+      "tipo": "passo",
+      "numero": 3,
+      "foto_descricao": "Adulto sentado no chão, criança deitada com a cabeça entre as pernas dele",
+      "titulo": "Entre as pernas",
+      "texto": "Sentada no chão, deite o pequeno com a cabeça entre suas pernas. Ajuda nos dias de *pouca* colaboração."
+    },
+    {
+      "tipo": "passo",
+      "numero": 4,
+      "foto_descricao": "Dois adultos sentados frente a frente, joelho com joelho, criança deitada no colo dos dois",
+      "titulo": "Joelho com joelho",
+      "texto": "Dois adultos, um de frente para o outro. Um acalma e segura as mãozinhas, o outro escova."
+    },
+    {
+      "tipo": "lista",
+      "sobretitulo": "Quanto de pasta?",
+      "titulo": "A medida certa",
+      "itens": [
+        "Até 3 anos: um grão de arroz",
+        "A partir dos 3 anos: um grão de ervilha",
+        "Sempre com flúor e com um adulto por perto"
+      ]
+    },
+    {
+      "tipo": "texto",
+      "foto": "assets/fotos/site-hero-banner.png",
+      "sobretitulo": "Bônus",
+      "titulo": "Vire *brincadeira*",
+      "texto": "Escove o dinossauro primeiro, coloque uma música de 2 minutos e deixe o pequeno escolher a escova."
+    },
+    {
+      "tipo": "final",
+      "sobretitulo": "Grandes hábitos",
+      "titulo": "Cada dia conta um *pouquinho*",
+      "texto": "Salve para testar na próxima escovação.",
+      "cta": "Qual posição funciona aí?"
+    }
   ],
-  "legenda": "A hora de escovar os dentes virou uma batalha aí na sua casa? 💗\n\nVocê não está sozinha! Essa é uma das queixas que eu mais escuto no consultório.\n\nCom paciência, rotina e um pouquinho de brincadeira, a escovação pode virar um momento leve e até gostoso entre vocês.\n\nE lembre: a técnica e a quantidade de pasta são ajustadas para cada idade. Na consulta, eu te mostro na prática ✨\n\nDra. Giullia Campioni | CRO-PR 39945",
-  "hashtags": ["#odontopediatriacuritiba", "#escovacaoinfantil", "#dentistacuritiba", "#saudebucalinfantil", "#maternidade", "#dentedeleite"]
+  "legenda": "A hora de escovar os dentes virou uma batalha aí na sua casa? 💗\n\nVocê não está sozinha! Essa é uma das queixas que eu mais escuto no consultório.\n\nNem toda criança colabora todos os dias, e tudo bem. Por isso separei as posições que mais ajudam, das mais tranquilas às dos dias difíceis. Com paciência e rotina, a escovação fica bem mais leve.\n\nA técnica e a quantidade de pasta são ajustadas para cada idade. Na consulta, eu te mostro na prática ✨\n\nDra. Giullia Campioni | CRO-PR 39945",
+  "hashtags": [
+    "#odontopediatriacuritiba",
+    "#escovacaoinfantil",
+    "#dentistacuritiba",
+    "#saudebucalinfantil",
+    "#maternidade",
+    "#dentedeleite"
+  ]
 }

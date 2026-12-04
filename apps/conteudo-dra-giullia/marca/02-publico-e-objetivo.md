@@ -12,7 +12,7 @@
 4. Canal em dente de leite
 5. Ortopedia funcional dos maxilares
 
-Lógica de funil: **tratar → fidelizar na prevenção → retorno a cada 4 meses**.
+Lógica de funil: **tratar → fidelizar na prevenção → retornos entre 4 e 6 meses, definidos na avaliação**.
 
 ## Quem decide
 - **Mães**, principalmente.
@@ -36,7 +36,7 @@ Lógica de funil: **tratar → fidelizar na prevenção → retorno a cada 4 mes
 - "Só preciso levar quando tiver dor ou trauma."
 - Frases que criam medo: "se não escovar, vou te levar pro dentista arrancar".
 - Pais que passam o próprio trauma para os filhos.
-- Não entendem a prevenção nem o retorno a cada 4 meses; voltam a cada cárie nova.
+- Não entendem a prevenção nem os retornos periódicos (4 a 6 meses); voltam a cada cárie nova.
 - Falta de pulso firme na rotina de higiene.
 - Culpam a criança pela cárie ("mas ele tem 5 anos").
 - Não priorizam o tratamento "porque é dente de leite".

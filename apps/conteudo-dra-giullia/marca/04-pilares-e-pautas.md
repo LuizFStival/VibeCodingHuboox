@@ -42,7 +42,7 @@
 - "Só levo quando dói": o valor da prevenção
 - Pare de usar o dentista como ameaça ("vou te levar pra arrancar")
 - Como não passar o seu medo de dentista para o seu filho
-- Por que o retorno é a cada 4 meses
+- De quanto em quanto tempo voltar ao dentista (4 a 6 meses, depende da avaliação)
 - A cárie não é culpa da criança de 5 anos (com tom acolhedor, sem culpar ninguém)
 - Por que a consulta de avaliação demora (e por que isso é bom)
 

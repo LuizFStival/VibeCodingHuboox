@@ -22,6 +22,7 @@ const post = JSON.parse(await readFile(jsonPath, "utf8"));
 if (!Array.isArray(post.slides) || !post.slides.length) throw new Error("O JSON precisa ter um array 'slides'.");
 if (post.formato === "post" && post.slides.length > 1) console.warn("Aviso: formato 'post' com mais de 1 slide; todos serão gerados.");
 
+const pendentes = post.slides.map((s, i) => (s.foto_descricao && !s.foto ? `${i + 1} (${s.foto_descricao})` : null)).filter(Boolean);
 const pasta = dirname(jsonPath);
 const saida = join(pasta, "png");
 await mkdir(saida, { recursive: true });
@@ -68,6 +69,7 @@ if (post.legenda) {
 }
 console.log(`${slides.length} arte(s) gerada(s) em ${saida}`);
 console.log(`PDF para editar no Canva: ${join(pasta, `${post.id || "post"}-canva.pdf`)}`);
+if (pendentes.length) console.warn(`Foto pendente no(s) slide(s): ${pendentes.join("; ")}. Peça a foto para a Giu e preencha o campo "foto".`);
 if (estouros.length) {
   console.warn(`Atenção: texto cortado no(s) slide(s) ${estouros.join(", ")}. Encurte o texto (não diminua a fonte).`);
   process.exitCode = 2;

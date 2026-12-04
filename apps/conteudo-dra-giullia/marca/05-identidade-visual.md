@@ -36,6 +36,17 @@
 - Banco de imagens (Unsplash/Pexels) só como último recurso, e nunca com cara de banco
 - Nada de ilustração infantilizada, cartoon ou excesso de emoji na arte
 
+## Layouts: um design diferente a cada post
+Pedido dela: "quando os posts ficam todos com o mesmo design, não chama atenção no feed". As cores, fontes e logo são sempre os mesmos; o que muda é o **layout** (campo `"layout"` no `post.json`):
+
+| Layout | Cara | Usar em |
+|---|---|---|
+| `classico` | Fundo claro com manchas orgânicas, final em petróleo | Mito ou verdade (ela aprovou para os mitos) |
+| `editorial` | Branco com linhas retas, número gigante, capa escura com foto em arco, final rosa | Passo a passo, "o que acontece na consulta", listas numeradas |
+| `guia` | Fundo rosado, fotos em cartão numerado, texto em painel branco, final vinho | Técnicas e dicas com foto demonstrativa |
+
+**Regra:** dois posts seguidos nunca saem com o mesmo layout. Antes de criar, veja o layout do último post em `conteudos/`.
+
 ## Formatos
 | Formato | Tamanho |
 |---|---|
