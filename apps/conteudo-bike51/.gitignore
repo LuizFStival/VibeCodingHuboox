@@ -1,0 +1,8 @@
+node_modules/
+# Fotos dos atletas não vão para o Git (repositório público): ficam só na máquina de quem produz.
+assets/fotos/*
+!assets/fotos/.gitkeep
+# Saídas geradas pelo render
+conteudos/*/png/
+conteudos/*/moldura-canva/
+conteudos/*/*-canva.pdf

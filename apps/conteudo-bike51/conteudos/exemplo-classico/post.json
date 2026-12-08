@@ -1,0 +1,15 @@
+{
+  "id": "exemplo-classico",
+  "formato": "carrossel",
+  "status": "exemplo: nomes e dados fictícios, não publicar",
+  "patrocinadores": true,
+  "slides": [
+    { "tipo": "capa", "sobretitulo": "Nome da prova", "titulo": "Resultados da *equipe*", "subtitulo": "Barro, subida dura e pódio pra levar pra casa." },
+    { "tipo": "resultado", "sobretitulo": "Pódios", "titulo": "Quem subiu no *pódio*", "atletas": [
+      { "posicao": "1º", "nome": "Atleta A" }, { "posicao": "2º", "nome": "Atleta B", "categoria": "Categoria" }, { "posicao": "3º", "nome": "Atleta C" } ] },
+    { "tipo": "prova", "sobretitulo": "Agenda", "titulo": "Próxima *prova*", "infos": [
+      { "icone": "data", "texto": "Data a confirmar" }, { "icone": "local", "texto": "Cidade - UF" }, { "icone": "prova", "texto": "Nome da prova" } ] },
+    { "tipo": "final", "sobretitulo": "Valeu demais", "titulo": "Paixão pelo *pedal*", "texto": "Parabéns à organização e a todo mundo que encarou o percurso." }
+  ],
+  "legenda": "Exemplo de legenda.\n\n#BIKE51"
+}

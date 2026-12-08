@@ -1,0 +1,165 @@
+/* Identidade Equipe Bike51 (guia "Design System · Identidade visual oficial"). Cores e fontes mudam SÓ aqui. */
+:root{
+  --verde:#229B94; --preto:#111111; --branco:#FFFFFF; --cinza-claro:#E8E8E8; --cinza-escuro:#3C3C3C;
+  --ouro:#F4C542; --prata:#C7C7C7; --bronze:#B57A42;
+  --fonte:"Montserrat", Arial, sans-serif; --pad:90px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#555;font-family:var(--fonte);color:var(--branco)}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;background:var(--preto);display:flex;flex-direction:column;padding:var(--pad)}
+.slide.stories{height:1920px;padding-top:240px;padding-bottom:240px}
+.slide + .slide{margin-top:40px}
+
+/* fundo: foto real com escurecimento, ou textura escura com retícula */
+.foto{position:absolute;inset:0;z-index:0}
+.foto img{width:100%;height:100%;object-fit:cover;filter:saturate(1.05) contrast(1.04)}
+.foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,.25) 0%,rgba(17,17,17,.15) 30%,rgba(17,17,17,.75) 62%,rgba(17,17,17,.96) 100%)}
+.textura{position:absolute;inset:0;z-index:0;background:
+  radial-gradient(circle at 85% 12%,rgba(34,155,148,.22),transparent 45%),
+  radial-gradient(rgba(34,155,148,.35) 2px,transparent 2.5px) right 70px top 70px/26px 26px no-repeat,
+  linear-gradient(160deg,#171a1a 0%,var(--preto) 60%)}
+.textura::before{content:"";position:absolute;right:70px;top:70px;width:182px;height:130px;background:radial-gradient(rgba(34,155,148,.55) 2.4px,transparent 3px) 0 0/26px 26px}
+.textura::after{content:"";position:absolute;left:-60px;bottom:200px;width:520px;height:46px;background:var(--verde);opacity:.18;transform:rotate(-8deg);border-radius:4px 30px 6px 40px}
+
+.conteudo{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:30px;min-height:0;overflow:hidden}
+.sem-foto .conteudo{justify-content:center}
+
+.sobretitulo{font-size:28px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--verde)}
+h1,h2{font-weight:900;text-transform:uppercase;line-height:.98;letter-spacing:-.01em;color:var(--branco)}
+h1{font-size:112px}
+h2{font-size:80px}
+em{font-style:normal;color:var(--verde)}
+.pincel{width:340px;height:30px;color:var(--verde);margin-top:-6px}
+p.sub{font-size:38px;font-weight:600;line-height:1.3;color:var(--cinza-claro);max-width:880px}
+p.texto{font-size:40px;line-height:1.42;color:var(--cinza-claro);max-width:880px}
+p.texto em{font-weight:700}
+
+/* box de informação */
+ul.box{list-style:none;display:grid;gap:22px;border:2px solid rgba(34,155,148,.6);border-radius:14px;padding:44px 48px;background:rgba(17,17,17,.6)}
+ul.box li{display:flex;gap:22px;font-size:38px;line-height:1.35;color:var(--cinza-claro)}
+ul.box li::before{content:"";flex:none;width:14px;height:14px;margin-top:.5em;border-radius:50%;background:var(--verde)}
+
+/* resultados com ouro, prata e bronze */
+ol.podio{list-style:none;display:grid;gap:16px}
+ol.podio li{display:flex;align-items:center;gap:30px;background:rgba(17,17,17,.72);border-left:8px solid var(--verde);border-radius:6px;padding:20px 30px}
+ol.podio li.ouro{border-color:var(--ouro)} ol.podio li.prata{border-color:var(--prata)} ol.podio li.bronze{border-color:var(--bronze)}
+.pos{flex:none;min-width:120px;font-size:52px;font-weight:900;color:var(--verde)}
+.ouro .pos{color:var(--ouro)} .prata .pos{color:var(--prata)} .bronze .pos{color:var(--bronze)}
+.nome{display:flex;flex-direction:column;font-size:42px;font-weight:800;text-transform:uppercase;line-height:1.1}
+.nome small{font-size:26px;font-weight:600;letter-spacing:.08em;color:var(--cinza-claro);margin-top:6px}
+
+/* próxima prova */
+ul.infos{list-style:none;display:grid;gap:22px}
+ul.infos li{display:flex;align-items:center;gap:24px;font-size:42px;font-weight:700}
+.ic{flex:none;width:58px;height:58px;color:var(--verde)} .ic svg{width:100%;height:100%}
+
+/* final */
+.final .conteudo{justify-content:center}
+.assinatura{font-size:30px;font-weight:800;letter-spacing:.06em;color:var(--branco);margin-top:20px}
+.assinatura span{color:var(--verde);margin:0 14px}
+
+/* rodapé */
+.rodape{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding-top:44px}
+.rodape .logo{height:74px;width:auto}
+.cta{display:inline-flex;align-items:center;gap:12px;font-size:24px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:2px solid var(--verde);border-radius:8px;padding:14px 22px}
+.cta svg{color:var(--verde)}
+.contador{font-size:24px;font-weight:700;letter-spacing:.1em;color:var(--verde)}
+.patro{position:relative;z-index:1;margin:30px calc(-1 * var(--pad)) calc(-1 * var(--pad));padding:26px var(--pad);border-top:2px solid rgba(34,155,148,.5);background:rgba(17,17,17,.9);display:flex;justify-content:center}
+.patro img{height:58px;width:auto}
+
+@media print{ body{background:none} .slide + .slide{margin-top:0} .slide{break-after:page} }
+
+/* ===== Layout feed v2 (70% foto / 30% design): placar esportivo, grade fixa, sem sombras ===== */
+:root{ --titulo-cond:"Barlow Condensed", "Montserrat", sans-serif; }
+.fx{padding:0;display:block}
+.fx > *{position:absolute}
+.slot{z-index:0;overflow:hidden;background:#2b3131}
+.slot img{width:100%;height:100%;object-fit:cover}
+.slot.vazio{background:repeating-linear-gradient(135deg,#252b2b 0 20px,#2c3333 20px 40px);display:flex;align-items:center;justify-content:center;text-align:center}
+.slot.vazio span{font:700 22px/1.4 var(--fonte);letter-spacing:.2em;color:#7fc9c4;padding:0 50px}
+.slot.vazio b{display:block;font-weight:600;letter-spacing:0;font-size:28px;color:#fff;margin-top:6px}
+.s-cheia,.s-fecha{inset:0}
+.s-capa{left:0;top:0;width:1080px;height:940px}
+.s-capa.vazio span,.s-fecha.vazio span{margin-bottom:260px}
+.s-cheia.vazio span{margin-bottom:340px}
+.escuro{z-index:2;inset:0;background:var(--preto)}
+.e-capa{clip-path:polygon(0 61%,100% 54%,100% 100%,0 100%)}
+.e-fecha{clip-path:polygon(0 59%,100% 52%,100% 100%,0 100%)}
+.e-mosaico{clip-path:path(evenodd,"M0 0H1080V1350H0Z M90 350H530V745H90Z M550 350H990V745H550Z M90 765H530V1160H90Z M550 765H990V1160H550Z")}
+.faixa{z-index:3;left:-20px;width:1120px;height:8px;background:var(--verde)}
+.f-capa{top:819px;transform:rotate(-3.75deg);transform-origin:left}
+.f-fecha{top:792px;transform:rotate(-3.75deg);transform-origin:left}
+.degrade{z-index:1;inset:0;background:linear-gradient(180deg,rgba(17,17,17,.55) 0%,rgba(17,17,17,0) 16%,rgba(17,17,17,0) 42%,rgba(17,17,17,.7) 66%,rgba(17,17,17,.97) 88%)}
+.d-capa{background:linear-gradient(180deg,rgba(17,17,17,.5) 0%,rgba(17,17,17,0) 18%)}
+.txt{z-index:4;left:90px;right:90px;display:flex;flex-direction:column;align-items:flex-start}
+/* olho: rótulo pequeno com barra verde (no lugar da tarja inclinada) */
+.olho{display:flex;align-items:center;gap:16px;font:800 24px/1 var(--fonte);letter-spacing:.24em;text-transform:uppercase;color:#fff;margin-bottom:22px}
+.olho::before{content:"";width:46px;height:5px;background:var(--verde)}
+.fx h1,.fx h2,.numero{font-family:var(--titulo-cond);font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:-.005em;color:#fff}
+.fx h1{font-size:150px;line-height:.86}
+.fx h2{font-size:110px;line-height:.88}
+.numero{font-size:300px;line-height:.78;color:var(--verde);margin-left:-8px}
+.numero em{color:#fff}
+.linha-placar{display:flex;align-items:flex-end;gap:26px}
+.linha-placar .numero{font-size:236px}
+.linha-placar h1{padding-bottom:12px}
+.fx em{color:var(--verde)}
+.fx p.sub{font-size:34px;font-weight:500;line-height:1.3;color:var(--cinza-claro);margin-top:20px}
+.meta{margin-top:26px;padding-top:20px;border-top:2px solid rgba(255,255,255,.22);font:700 24px/1 var(--fonte);letter-spacing:.2em;text-transform:uppercase;color:var(--cinza-claro);align-self:stretch}
+.t-capa{top:868px}
+.t-base{bottom:190px}
+.t-topo{top:90px}
+.t-fecha{top:830px}
+.t-fecha h2{font-size:100px}
+.pergunta{font:800 28px/1.3 var(--fonte);letter-spacing:.06em;text-transform:uppercase;color:var(--verde);margin-top:22px}
+/* dados lado a lado, separados por fio verde (sem caixas) */
+.dados{display:flex;gap:0;margin-top:6px}
+.dado{display:flex;flex-direction:column;padding:0 56px 0 0}
+.dado + .dado{padding-left:56px;border-left:3px solid var(--verde)}
+.dado strong{font:italic 900 230px/.8 var(--titulo-cond);color:#fff}
+.dado:first-child strong{color:var(--verde)}
+.dado span{font:800 28px/1.2 var(--fonte);text-transform:uppercase;letter-spacing:.12em;max-width:330px;margin-top:16px;color:#fff}
+/* logo da prova: sempre no mesmo lugar */
+.logo-prova{z-index:4;right:90px;top:80px;width:300px;height:150px;display:flex;align-items:center;justify-content:flex-end;gap:22px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
+.logo-prova.varios{width:470px;height:120px}
+.logo-prova.varios img{max-width:64%}
+.logo-prova.varios img + img{max-width:32%}
+.logo-prova.vazio{width:240px;height:130px;filter:none}
+.logo-prova img{max-width:100%;max-height:100%;object-fit:contain}
+.logo-prova span{border:2px dashed rgba(255,255,255,.65);width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:700 18px/1.3 var(--fonte);letter-spacing:.2em;color:#7fc9c4;background:rgba(17,17,17,.4);padding:10px}
+.logo-prova b{font-weight:600;letter-spacing:.02em;font-size:20px;color:#fff;margin-top:4px}
+/* mosaico 2x2 com rótulo de cada prova */
+.g1{left:90px;top:350px;width:440px;height:395px}
+.g2{left:550px;top:350px;width:440px;height:395px}
+.g3{left:90px;top:765px;width:440px;height:395px}
+.g4{left:550px;top:765px;width:440px;height:395px}
+.rotulo{z-index:4;font:italic 900 36px/1 var(--titulo-cond);letter-spacing:.03em;text-transform:uppercase;color:#fff;background:var(--preto);padding:12px 20px 10px 16px;border-left:6px solid var(--verde)}
+.r1{left:90px;top:683px} .r2{left:550px;top:683px} .r3{left:90px;top:1098px} .r4{left:550px;top:1098px}
+.mosaico h2{font-size:92px}
+/* rodapé com fio fino */
+.fx .rodape{z-index:5;left:90px;right:90px;bottom:64px;padding:22px 0 0;border-top:1.5px solid rgba(255,255,255,.2)}
+.fx .rodape .logo{height:64px}
+.fx.com-patro .rodape{bottom:140px}
+.fx .patro{z-index:5;left:0;right:0;bottom:0;margin:0;padding:22px 90px;border-top:none;background:#0b0c0c;display:flex;justify-content:space-between;align-items:center;height:110px}
+.fx .patro img{height:66px;max-width:190px;object-fit:contain;opacity:.95}
+.fx .contador{font:800 24px/1 var(--fonte);letter-spacing:.14em;color:#fff}
+.fx .contador i{font-style:normal;color:rgba(255,255,255,.45)}
+.cta.cheio{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:800;letter-spacing:.14em;padding:16px 24px}
+.cta.cheio svg{color:#fff}
+
+/* moldura para o Canva: janelas de foto e de logo transparentes */
+body.moldura{background:transparent}
+body.moldura .slide.fx{background:transparent}
+body.moldura .slot,body.moldura .logo-prova.vazio{visibility:hidden}
+
+/* logo junto do texto, quando a foto tem rostos no alto */
+.logo-prova.na-base{position:static;width:auto;height:84px;justify-content:flex-start;margin-bottom:30px}
+.logo-prova.na-base img{max-width:none;height:100%;width:auto}
+.logo-prova.na-base img + img{max-width:none;height:70%}
+/* foto horizontal no fechamento: ocupa só a área acima da faixa */
+.s-fecha.topo{inset:auto;left:0;top:0;width:1080px;height:860px}
+/* logo da prova dentro da etiqueta do mosaico */
+.rotulo.com-logo{display:flex;align-items:center;gap:14px;top:auto}
+.rotulo.com-logo img{height:40px;width:auto;margin:-6px 0 -4px}
+.rotulo.so-logo{padding:14px 22px 12px 18px}
+.rotulo.so-logo img{height:34px;margin:0}

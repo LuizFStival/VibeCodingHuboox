@@ -1,0 +1,14 @@
+{
+  "name": "conteudo-bike51",
+  "version": "1.0.0",
+  "description": "Máquina de conteúdo do Instagram da Equipe Bike51 (@equipebike51): regras de marca, templates foto-primeiro e render dos carrosséis em PNG, molduras para o Canva e PDF.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "render": "node scripts/render.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

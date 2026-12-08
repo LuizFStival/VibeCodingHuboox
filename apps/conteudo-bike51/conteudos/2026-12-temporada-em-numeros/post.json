@@ -1,0 +1,123 @@
+{
+  "id": "2026-12-temporada-em-numeros",
+  "formato": "carrossel",
+  "status": "pronto: confirmar Walmor e 7 dias de prova",
+  "confirmar": [
+    "Walmor: grafia do nome",
+    "7 dias de prova na Brasil Ride Paraíba"
+  ],
+  "slides": [
+    {
+      "tipo": "capa-foto",
+      "foto_descricao": "Pódio do CMMTB com atletas da equipe (recorte já ajustado para a capa)",
+      "sobretitulo": "Temporada 2026",
+      "numero": "+150",
+      "titulo": "pódios",
+      "subtitulo": "E ainda teve muita coisa no caminho.",
+      "cta": "Arrasta pro lado",
+      "foto": "assets/fotos/capa-a-podio-duas.jpg",
+      "foto_posicao": "center top"
+    },
+    {
+      "tipo": "destaque",
+      "foto_descricao": "Pódio na Rota das Colônias",
+      "logo_descricao": "Rota das Colônias",
+      "sobretitulo": "Rota das Colônias",
+      "numero": "5ª",
+      "titulo": "maior equipe",
+      "subtitulo": "na Rota das Colônias",
+      "logo": "assets/provas/rota-das-colonias.png",
+      "foto": "assets/fotos/rota-das-colonias-podio.jpg",
+      "foto_posicao": "center 30%"
+    },
+    {
+      "tipo": "destaque",
+      "foto_descricao": "Equipe reunida na tenda da Bike51 no CMMTB",
+      "logo_descricao": "CMMTB",
+      "sobretitulo": "CMMTB 2026",
+      "dados": [
+        {
+          "numero": "7ª",
+          "texto": "colocada por equipes"
+        },
+        {
+          "numero": "3",
+          "texto": "campeões de categoria"
+        }
+      ],
+      "logos": [
+        "assets/provas/cmmtb.png",
+        "assets/provas/pdk-sports.png"
+      ],
+      "foto": "assets/fotos/cmmtb-equipe-tenda.jpg",
+      "foto_posicao": "center 100%"
+    },
+    {
+      "tipo": "destaque",
+      "foto_descricao": "Marcelo e Walmor finishers na Brasil Ride Paraíba",
+      "logo_descricao": "Brasil Ride",
+      "sobretitulo": "Brasil Ride Paraíba",
+      "titulo": "Dupla *finisher*",
+      "meta": "7 dias de prova · Marcelo e Walmor",
+      "logo": "assets/provas/brasil-ride.png",
+      "foto": "assets/fotos/brasil-ride-paraiba-finishers.jpg",
+      "foto_posicao": "center 20%"
+    },
+    {
+      "tipo": "mosaico",
+      "sobretitulo": "Dias seguidos de pedal",
+      "titulo": "Provas em *etapas*",
+      "fotos": [
+        {
+          "nome": "Eco Race",
+          "foto": "assets/fotos/eco-race-largada.jpg",
+          "foto_posicao": "center 40%"
+        },
+        {
+          "nome": "Festival Brasil Ride",
+          "foto": "assets/fotos/travessia-rio.jpg",
+          "foto_posicao": "center 45%"
+        }
+      ]
+    },
+    {
+      "tipo": "mosaico",
+      "sobretitulo": "Participações",
+      "titulo": "Também *passamos por*",
+      "fotos": [
+        {
+          "nome": "Tour das Estações",
+          "foto": "assets/fotos/tour-das-estacoes-534.jpg",
+          "foto_posicao": "center 22%"
+        },
+        {
+          "nome": "Desafio dos Rochas",
+          "foto": "assets/fotos/desafio-dos-rochas-207.jpg",
+          "foto_posicao": "center 12%",
+          "logo": "assets/provas/desafio-dos-rochas.png",
+          "logo_com_nome": true
+        },
+        {
+          "nome": "Copa Ninja",
+          "foto": "assets/fotos/copa-ninja-trofeus.jpg",
+          "foto_posicao": "center 8%",
+          "logo": "assets/provas/copa-ninja-branco.png"
+        }
+      ]
+    },
+    {
+      "tipo": "fechamento",
+      "foto_descricao": "Selfie da equipe na tenda (foto horizontal)",
+      "titulo": "2026 foi de *muito pedal*.",
+      "subtitulo": "Mérito de cada atleta que largou e terminou.",
+      "pergunta": "Qual prova de 2026 ficou na sua memória?",
+      "foto": "assets/fotos/cmmtb-selfie-tenda.jpg",
+      "foto_posicao": "center",
+      "foto_ajuste": "topo"
+    }
+  ],
+  "legenda": "🚵 Temporada 2026 fechada.\n\nMais de 150 pódios, 5ª maior equipe na Rota das Colônias, 7ª colocada por equipes e 3 campeões de categoria no CMMTB, e dupla finisher na Brasil Ride Paraíba.\n\nTeve prova em etapas na Eco Race e no Festival Brasil Ride, e muita trilha no Tour das Estações, no Desafio dos Rochas e na Copa Ninja.\n\nMérito de cada atleta que treinou, largou e terminou. Valeu, equipe. E valeu aos patrocinadores que seguraram junto.\n\nQual prova de 2026 ficou na sua memória? 👇\n\n#BIKE51",
+  "hashtags": [],
+  "objetivo": "Balanço do ano: provas disputadas, pódios, conquistas e resultados. Valorizar o desempenho dos atletas.",
+  "fotos_onde": "As fotos deste post estão no pacote Bike51-Temporada-2026-pacote.zip (pasta 3-fotos-originais). Copie para assets/fotos/ com os mesmos nomes."
+}
