@@ -64,7 +64,7 @@ Layouts (`"layout"` no post): `classico` (mitos), `editorial` (passo a passo) e 
 
 ## Pendências
 - [x] A Giullia validou a prévia (dez/2026): ajustes aplicados na v2 (capa mais séria, retorno de 4 a 6 meses, primeira consulta reescrita, novas posições de escovação, um layout por post)
-- [ ] A Giullia conferir a v2, principalmente as afirmações clínicas novas da primeira consulta e a posição "joelho com joelho"
+- [x] A Giullia aprovou a v2 (08/12/2026): os 3 layouts e os textos ("Amei, é a minha cara"), e confirmou que entendeu como vai usar a máquina
 - [ ] Receber as 4 fotos demonstrativas do carrossel de escovação
 - [ ] Migrar para um repositório privado só da Giullia (com este app na raiz, para os comandos de `.claude/skills/` funcionarem)
 - [ ] Receber mais fotos dela e do consultório → `assets/fotos/` (por enquanto, as 2 do site)
