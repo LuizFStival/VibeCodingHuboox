@@ -55,6 +55,11 @@ const fx = {
     ${f.map((x, i) => { const [l, t, , h] = caixas[i]; const logo = x.logo ? `<img src="${ctx.foto(x.logo)}" alt="">` : "";
       return `<div class="rotulo${x.logo ? " com-logo" : ""}${x.logo_com_nome ? " so-logo" : ""}" style="left:${l}px;top:${t + h - 62}px">${logo}${x.logo_com_nome ? "" : `<span>${esc(x.nome || "")}</span>`}</div>`; }).join("")}
     <div class="txt t-topo">${olho(s.sobretitulo)}<h2>${rich(s.titulo)}</h2></div>`; },
+  // lista: foto em tela cheia e um quadro de nomes (campeões, convocados, pódios)
+  lista: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade d-lista"></div>${logoProva(s, ctx)}
+    <div class="txt t-base">${olho(s.sobretitulo)}${s.titulo ? `<h2>${rich(s.titulo)}</h2>` : ""}
+    <ul class="quadro">${(s.itens || []).map((it) => `<li><strong>${esc(it.nome)}</strong><span>${esc(it.detalhe || "")}</span></li>`).join("")}</ul>
+    ${s.meta ? `<div class="meta">${esc(s.meta)}</div>` : ""}</div>`,
   fechamento: (s, ctx) => `${slot(s.foto, s.foto_descricao, s.foto_ajuste === "topo" ? "s-fecha topo" : "s-fecha", ctx, s.foto_posicao)}<div class="degrade d-capa"></div><div class="escuro e-fecha"></div><div class="faixa f-fecha"></div>
     <div class="txt t-fecha"><h2>${rich(s.titulo)}</h2>${s.subtitulo ? `<p class="sub">${esc(s.subtitulo)}</p>` : ""}${s.pergunta ? `<p class="pergunta">${esc(s.pergunta)}</p>` : ""}</div>`,
 };

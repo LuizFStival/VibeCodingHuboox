@@ -163,3 +163,11 @@ body.moldura .slot,body.moldura .logo-prova.vazio{visibility:hidden}
 .rotulo.com-logo img{height:40px;width:auto;margin:-6px 0 -4px}
 .rotulo.so-logo{padding:14px 22px 12px 18px}
 .rotulo.so-logo img{height:34px;margin:0}
+/* lista: quadro de nomes sobre foto */
+.d-lista{background:linear-gradient(180deg,rgba(17,17,17,.5) 0%,rgba(17,17,17,0) 14%,rgba(17,17,17,0) 30%,rgba(17,17,17,.82) 52%,rgba(17,17,17,.97) 70%)}
+.lista h2{font-size:96px}
+.quadro{list-style:none;margin-top:30px;align-self:stretch}
+.quadro li{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:18px 0;border-top:2px solid rgba(255,255,255,.18)}
+.quadro li:last-child{border-bottom:2px solid rgba(255,255,255,.18)}
+.quadro strong{font:italic 900 60px/1 var(--titulo-cond);text-transform:uppercase;color:#fff}
+.quadro span{font:800 24px/1.2 var(--fonte);letter-spacing:.14em;text-transform:uppercase;color:var(--verde);text-align:right}

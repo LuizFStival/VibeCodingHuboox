@@ -58,6 +58,14 @@ De 2 a 4 fotos em grade, com uma etiqueta em cada.
 - Com 2 fotos, elas ficam uma embaixo da outra. Com 3, uma larga em cima e duas embaixo. Com 4, uma grade 2×2.
 - `logo` entra na etiqueta. Use `logo_com_nome: true` quando o logo já traz o nome escrito, e aí o texto sai.
 
+### `lista`
+Foto em tela cheia com um quadro de nomes embaixo, para campeões, convocados ou pódios.
+```json
+{ "tipo": "lista", "foto": "assets/fotos/x.jpg", "sobretitulo": "Campeões de categoria", "titulo": "No topo do *CMMTB*",
+  "itens": [ { "nome": "Robson", "detalhe": "Sport 55-59" }, { "nome": "Celso", "detalhe": "Light 65-69" } ] }
+```
+Cabem até 5 nomes. Use foto com os rostos no terço de cima, porque o quadro cobre a metade de baixo. Aceita `logo`/`logos`, `meta` e `foto_posicao`.
+
 ### `fechamento`
 Último slide: foto, frase e pergunta, com os patrocinadores no rodapé.
 | Campo | Exemplo |
