@@ -37,7 +37,7 @@ const logoProva = (s, ctx) => {
 };
 const placar = (s) => `${s.numero ? `<div class="numero">${rich(s.numero)}</div>` : ""}${s.titulo ? `<h2>${rich(s.titulo)}</h2>` : ""}`;
 const fx = {
-  "capa-foto": (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-capa", ctx, s.foto_posicao)}<div class="degrade d-capa"></div><div class="escuro e-capa"></div><div class="faixa f-capa"></div>
+  "capa-foto": (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-capa", ctx, s.foto_posicao)}${logoProva(s, ctx)}<div class="degrade d-capa"></div><div class="escuro e-capa"></div><div class="faixa f-capa"></div>
     <div class="txt t-capa">${olho(s.sobretitulo)}<div class="linha-placar">${s.numero ? `<div class="numero">${rich(s.numero)}</div>` : ""}<h1>${rich(s.titulo)}</h1></div>${s.subtitulo ? `<p class="sub">${esc(s.subtitulo)}</p>` : ""}</div>`,
   destaque: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade"></div>${s.logo_lugar === "base" ? "" : logoProva(s, ctx)}
     <div class="txt t-base">${s.logo_lugar === "base" ? logoProva(s, ctx) : ""}${olho(s.sobretitulo)}${placar(s)}${s.subtitulo ? `<p class="sub">${esc(s.subtitulo)}</p>` : ""}
@@ -55,6 +55,10 @@ const fx = {
     ${f.map((x, i) => { const [l, t, , h] = caixas[i]; const logo = x.logo ? `<img src="${ctx.foto(x.logo)}" alt="">` : "";
       return `<div class="rotulo${x.logo ? " com-logo" : ""}${x.logo_com_nome ? " so-logo" : ""}" style="left:${l}px;top:${t + h - 62}px">${logo}${x.logo_com_nome ? "" : `<span>${esc(x.nome || "")}</span>`}</div>`; }).join("")}
     <div class="txt t-topo">${olho(s.sobretitulo)}<h2>${rich(s.titulo)}</h2></div>`; },
+  // campeao: um atleta por slide, foto em tela cheia, categoria em destaque e nome grande
+  campeao: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade d-campeao"></div>${logoProva(s, ctx)}
+    <div class="txt t-base">${olho(s.sobretitulo)}${s.categoria ? `<div class="categoria">${esc(s.categoria)}</div>` : ""}
+    <h2 class="nome">${rich(s.nome)}</h2>${s.meta ? `<div class="meta">${esc(s.meta)}</div>` : ""}</div>`,
   // lista: foto em tela cheia e um quadro de nomes (campeões, convocados, pódios)
   lista: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade d-lista"></div>${logoProva(s, ctx)}
     <div class="txt t-base">${olho(s.sobretitulo)}${s.titulo ? `<h2>${rich(s.titulo)}</h2>` : ""}

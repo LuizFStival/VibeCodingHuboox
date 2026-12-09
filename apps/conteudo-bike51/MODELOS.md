@@ -58,6 +58,16 @@ De 2 a 4 fotos em grade, com uma etiqueta em cada.
 - Com 2 fotos, elas ficam uma embaixo da outra. Com 3, uma larga em cima e duas embaixo. Com 4, uma grade 2×2.
 - `logo` entra na etiqueta. Use `logo_com_nome: true` quando o logo já traz o nome escrito, e aí o texto sai.
 
+### `campeao`
+Um atleta por slide: foto em tela cheia, a categoria numa etiqueta verde e o nome grande.
+```json
+{ "tipo": "campeao", "foto": "assets/fotos/x.jpg", "sobretitulo": "Campeão · CMMTB 2026", "categoria": "Sport 55-59",
+  "nome": "Waldir *Ramos*", "logos": ["assets/provas/cmmtb.png", "assets/provas/pdk-sports.png"], "patrocinadores": true }
+```
+- `patrocinadores: true` põe a faixa dos patrocinadores no rodapé, e o texto sobe sozinho.
+- `meta` é uma linha extra (ex.: "ONG Dom Pedro II · apoio Bike51").
+- Use foto vertical com o atleta inteiro na metade de cima.
+
 ### `lista`
 Foto em tela cheia com um quadro de nomes embaixo, para campeões, convocados ou pódios.
 ```json

@@ -171,3 +171,9 @@ body.moldura .slot,body.moldura .logo-prova.vazio{visibility:hidden}
 .quadro li:last-child{border-bottom:2px solid rgba(255,255,255,.18)}
 .quadro strong{font:italic 900 60px/1 var(--titulo-cond);text-transform:uppercase;color:#fff}
 .quadro span{font:800 24px/1.2 var(--fonte);letter-spacing:.14em;text-transform:uppercase;color:var(--verde);text-align:right}
+/* campeao: um atleta por slide */
+.d-campeao{background:linear-gradient(180deg,rgba(17,17,17,.5) 0%,rgba(17,17,17,0) 16%,rgba(17,17,17,0) 46%,rgba(17,17,17,.75) 66%,rgba(17,17,17,.97) 84%)}
+.categoria{font:italic 900 46px/1 var(--titulo-cond);text-transform:uppercase;letter-spacing:.02em;color:var(--preto);background:var(--verde);padding:10px 22px 8px;margin-bottom:18px}
+.fx h2.nome{font-size:150px;line-height:.86}
+/* com faixa de patrocinadores, o texto sobe para não encostar no rodapé */
+.fx.com-patro .t-base{bottom:268px}
