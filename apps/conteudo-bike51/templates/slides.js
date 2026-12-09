@@ -56,8 +56,8 @@ const fx = {
       return `<div class="rotulo${x.logo ? " com-logo" : ""}${x.logo_com_nome ? " so-logo" : ""}" style="left:${l}px;top:${t + h - 62}px">${logo}${x.logo_com_nome ? "" : `<span>${esc(x.nome || "")}</span>`}</div>`; }).join("")}
     <div class="txt t-topo">${olho(s.sobretitulo)}<h2>${rich(s.titulo)}</h2></div>`; },
   // campeao: um atleta por slide, foto em tela cheia, categoria em destaque e nome grande
-  campeao: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade d-campeao"></div>${logoProva(s, ctx)}
-    <div class="txt t-base">${olho(s.sobretitulo)}${s.categoria ? `<div class="categoria">${esc(s.categoria)}</div>` : ""}
+  campeao: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade d-campeao"></div>${s.logo_lugar === "base" ? "" : logoProva(s, ctx)}
+    <div class="txt t-base">${s.logo_lugar === "base" ? logoProva(s, ctx) : ""}${olho(s.sobretitulo)}${s.categoria ? `<div class="categoria">${esc(s.categoria)}</div>` : ""}
     <h2 class="nome">${rich(s.nome)}</h2>${s.meta ? `<div class="meta">${esc(s.meta)}</div>` : ""}</div>`,
   // lista: foto em tela cheia e um quadro de nomes (campeões, convocados, pódios)
   lista: (s, ctx) => `${slot(s.foto, s.foto_descricao, "s-cheia", ctx, s.foto_posicao)}<div class="degrade d-lista"></div>${logoProva(s, ctx)}
