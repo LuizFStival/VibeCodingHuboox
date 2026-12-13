@@ -19,6 +19,14 @@ import { GROUPS } from './core/ranking.js';
 import { makeLock, checkPassword, maskMoney, MASK, MIN_PASSWORD } from './core/lock.js';
 import { sectorOf, isDiversified } from './core/sectors.js';
 
+/** Outra aba (ou o Claude) mudou os dados: esta aba para de gravar e pede para recarregar. */
+function showStale() {
+  if (document.getElementById('stale-banner')) return;
+  document.body.prepend(h('div', { id: 'stale-banner', class: 'stale-banner', role: 'alert' },
+    h('span', {}, h('b', {}, 'Esta aba está desatualizada. '), 'Os dados foram alterados em outra aba ou pelo Claude. Para não desfazer essas mudanças, nada do que você fizer aqui será salvo. Recarregue a página.'),
+    h('button', { class: 'btn small primary', type: 'button', onclick: () => location.reload() }, 'Recarregar')));
+}
+
 // store/svc são criados no boot(): no painel, depois de carregar o banco do Claude.
 let store;
 let svc;
@@ -1090,6 +1098,29 @@ function renderAporte() {
     h('div', { class: 'card-head' }, h('h2', {}, `Aporte de ${monthLong(state.month)}`),
       h('button', { class: 'btn small', type: 'button', title: 'Copia o balanço, como o app chegou na proposta e onde colocar o dinheiro, para pedir a opinião de outra IA', onclick: copyForAi }, 'Copiar para outra IA')),
     h('div', { class: 'hero-grid' }, amountInput, kpis));
+  // Antes de propor, pergunta quanto vai aportar neste mês (a proposta só aparece depois).
+  state.asked ??= {};
+  if (!state.asked[state.month]) {
+    const inp = h('input', { id: 'aporteAsk', class: 'input-money', type: 'number', min: 0, step: 0.01, inputmode: 'decimal', placeholder: aporte > 0 ? `último: ${num(aporte)}` : 'ex.: 500', 'aria-describedby': 'aporteAskHint' });
+    const go = () => {
+      const v = Math.round((Number(inp.value || aporte) || 0) * 100) / 100;
+      if (!(v > 0)) { toast('Informe quanto vai aportar.', true); inp.focus(); return; }
+      svc.updateSettings({ aporteAmount: v });
+      state.asked[state.month] = true;
+      render();
+      document.getElementById('plano')?.scrollIntoView({ behavior: 'smooth' });
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    const ask = h('div', { class: 'card hero-card ask-card' },
+      h('h2', {}, `Quanto você vai aportar em ${monthLong(state.month)}?`),
+      h('p', { class: 'muted small', id: 'aporteAskHint' }, 'O app usa os relatórios do mês, a pesquisa da IA e a sua carteira para dizer o que comprar com esse valor.'),
+      h('div', { class: 'row ask-row' },
+        h('label', { class: 'field hero-amount' }, 'Valor do aporte (R$)', inp),
+        h('button', { class: 'btn primary', type: 'button', style: { 'min-height': '48px', 'font-size': '16px' }, onclick: go }, 'Propor aporte')),
+      aporte > 0 ? h('p', { class: 'muted small' }, `Deixe em branco para usar o último valor (${brl(aporte)}).`) : null);
+    setTimeout(() => inp.focus(), 0);
+    return [dollarCard(state.month), ask, rules, inUseLine(state.month)];
+  }
   return [dollarCard(state.month), hero, leftoverCard(plan, aporte), aiFinalCard(plan, ov), lines, healthCard(plan, s), notices, balanceDetails, review, adjust, registerCard(plan, s), rules, inUseLine(state.month)];
 }
 
@@ -1679,7 +1710,7 @@ async function boot() {
     const [db, user, assets, sample] = await Promise.all(['db', 'user', 'assets', 'sample'].map((n) => window.claude.use(n).catch(() => null)));
     if (sample) claudeAI = createClaudeAI(sample);
     try {
-      const dbs = db && user ? await createDbStorage({ db, user, assets, onError: (m) => toast(m, true) }) : null;
+      const dbs = db && user ? await createDbStorage({ db, user, assets, onError: (m) => toast(m, true), onStale: showStale }) : null;
       if (dbs) { storage = dbs; dbBacked = true; }
     } catch (e) { toast(`Não consegui abrir o banco do Claude (${e?.code ?? e?.message}); usando só este navegador.`, true); }
   }

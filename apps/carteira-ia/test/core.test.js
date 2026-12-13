@@ -1079,3 +1079,24 @@ test('cotação do dólar: fica "velha" sem confirmação, depois de 3 dias ou c
   assert.deepEqual(svc.usdStatus('2026-12').suggestion, { value: 5.5123, date: '2026-12-13' });
   assert.match(svc.manualPrompt(id).prompt, /dolarHoje/);
 });
+
+test('aba desatualizada: não sobrescreve o que outra aba gravou', async () => {
+  const { createDbStorage } = await import('../public/core/db-storage.js');
+  const { STORAGE_KEY } = await import('../public/core/store.js');
+  const remote = { app: { b: 1, a: 1 } };
+  const sets = [];
+  const db = { collection: (c) => ({
+    get: async () => ({ docs: c === 'carteira' ? Object.entries(remote).map(([id, d]) => ({ id, data: () => d })) : [] }),
+    doc: (id) => ({ get: async () => ({ exists: id in remote, data: () => remote[id] }), set: async (b) => { sets.push(id); remote[id] = b; }, delete: async () => { delete remote[id]; } }),
+  }) };
+  let stale = 0;
+  const st = await createDbStorage({ db, user: { id: async () => 'u1' }, onStale: () => { stale++; } });
+  // mesma ordem de chaves diferente não conta como mudança
+  st.setItem(STORAGE_KEY, JSON.stringify({ a: 1, b: 2 }));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(sets, ['app']); assert.equal(stale, 0);
+  remote.app = { a: 9, b: 9 }; // outra aba gravou
+  st.setItem(STORAGE_KEY, JSON.stringify({ a: 1, b: 3 }));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(stale, 1); assert.deepEqual(remote.app, { a: 9, b: 9 });
+});

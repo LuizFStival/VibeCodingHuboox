@@ -16,7 +16,10 @@ const PAGES_PREFIX = 'carteira-ia:pages:';
 
 export const COLLECTION = 'carteira';
 
-export async function createDbStorage({ db, user, assets, onError = () => {} }) {
+/** JSON com as chaves em ordem: o banco pode devolver os campos em outra ordem. */
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
+
+export async function createDbStorage({ db, user, assets, onError = () => {}, onStale = () => {} }) {
   if (!db) return null;
   const col = db.collection(COLLECTION);
   const snap = await col.get();
@@ -44,18 +47,23 @@ export async function createDbStorage({ db, user, assets, onError = () => {} }) 
   }
   const pages = new Map([...docs].filter(([id]) => id.startsWith('p-')).map(([id, b]) => [id.slice(2), JSON.stringify(b.pages ?? [])]));
 
-  // Gravações: uma por documento por vez; a mais recente vence.
-  const written = new Map([...docs].filter(([id]) => !legacy.has(id)).map(([id, b]) => [id, JSON.stringify(b)]));
+  // Gravações: uma por documento por vez. Antes de gravar, confere se o documento no banco
+  // ainda é o que esta aba leu: se outra aba (ou o Claude) mudou, esta aba está velha e para
+  // de gravar, para não desfazer a mudança de lá.
+  const written = new Map([...docs].filter(([id]) => !legacy.has(id)).map(([id, b]) => [id, canon(b)]));
+  let stale = false;
   const pending = new Map();
   const running = new Set();
   async function flush(id) {
     if (running.has(id)) return;
     running.add(id);
     try {
-      while (pending.has(id)) {
+      while (pending.has(id) && !stale) {
         const body = pending.get(id); pending.delete(id);
-        const json = body === null ? null : JSON.stringify(body);
+        const json = body === null ? null : canon(body);
         if (json === (written.get(id) ?? null)) continue;
+        const cur = await col.doc(id).get();
+        if ((cur.exists ? canon(cur.data()) : null) !== (written.get(id) ?? null)) { stale = true; pending.clear(); onStale(); break; }
         if (body === null) await col.doc(id).delete(); else await col.doc(id).set(body);
         if (json === null) written.delete(id); else written.set(id, json);
       }
