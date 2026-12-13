@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS = {
   // Como tratar o "aguardar/manter" da IA quando o relatório diz COMPRAR:
   //   'estrito'     → sempre fica de fora;
   //   'equilibrado' → libera só se a IA não discordou e o ativo é bom e barato: qualidade ≥ 7,
-  //                   risco não alto, dividendo não insustentável e ≥ 10% abaixo do teto.
+  //                   risco não alto, dividendo confirmado como sustentável e ≥ 10% abaixo do teto.
   aiWaitMode: 'equilibrado',
   // Máximo de posições por classe: com a classe cheia, o aporte só reforça o que já existe.
   // Evita a carteira "colecionadora" de ativos pequenos demais para fazer diferença.
@@ -186,7 +186,8 @@ export function aiWaitReleased(a, an, price, settings = {}) {
   if ((settings.aiWaitMode ?? DEFAULT_SETTINGS.aiWaitMode) !== 'equilibrado') return false;
   if (!an || an.verdict === 'DISCORDA') return false;
   const up = a.ceiling && price ? a.ceiling / price - 1 : null;
-  return Number(an.quality) >= 7 && an.riskLevel !== 'alto' && an.dividendQuality !== 'insustentavel' && up !== null && up >= 0.10;
+  // Dividendo precisa estar confirmado como sustentável: "incerto" não basta para furar o aguardar.
+  return Number(an.quality) >= 7 && an.riskLevel !== 'alto' && an.dividendQuality === 'sustentavel' && up !== null && up >= 0.10;
 }
 
 export function planAporte({ amount, holdings, reports, analyses = {}, settings = DEFAULT_SETTINGS }) {
@@ -346,6 +347,17 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
       });
     }
   }
+  // Posição nova só quando traz algo: um setor que você ainda não tem, ou nota claramente maior
+  // (≥ 5 pontos) que a melhor posição sua do mesmo setor que pode ser reforçada. Senão, reforça a sua.
+  const sameSector = [];
+  if (settings.preferOwned !== false) {
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const c = candidates[i];
+      if (c.owned || c.forced || c.diversified) continue;
+      const mate = candidates.filter((o) => o.owned && o.type === c.type && o.sector === c.sector).sort((a, b) => b.score - a.score)[0];
+      if (mate && mate.score >= c.score - 5) { sameSector.push({ ticker: c.ticker, mate: mate.ticker, score: c.score, mateScore: mate.score, sector: c.sector }); candidates.splice(i, 1); }
+    }
+  }
   const maxNew = settings.maxNew === undefined ? 2 : Number(settings.maxNew);
   const maxOrders = Number(settings.maxOrders) || 0;
   const optInput = {
@@ -473,6 +485,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
       ...excluded.ai.map((x) => ({ ticker: x.ticker, category: 'ia', detail: `a IA discorda${x.why ? `: ${short(x.why)}` : ''}` })),
       ...excluded.aiWait.map((x) => ({ ticker: x.ticker, category: 'ia', detail: `a IA pede para aguardar${x.why ? `: ${short(x.why)}` : ''}` })),
       ...excluded.noData.map((x) => ({ ticker: x.ticker, category: 'dados', detail: x.why })),
+      ...sameSector.map((x) => ({ ticker: x.ticker, category: 'mesmo-setor', detail: `você já tem ${x.mate} no mesmo setor (${x.sector}) com nota parecida (${x.mateScore} × ${x.score}): reforça ${x.mate} em vez de abrir posição nova` })),
       ...positionsFull.map((x) => ({ ticker: x.ticker, category: 'posicoes', detail: `${ASSET_TYPES[x.type].short} já tem ${x.held} posições (máximo ${x.cap}): este mês só reforça o que você já tem` })),
       ...excluded.noPrice.map((t) => ({ ticker: t, category: 'dados', detail: 'sem preço' })),
     ],

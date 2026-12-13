@@ -1041,13 +1041,14 @@ test('sobrou muito dinheiro: alternativas afrouxando uma regra por vez, sem muda
 test('modo equilibrado libera "aguardar" da IA só para ativo bom e barato; estrito nunca libera', async () => {
   const { aiWaitReleased } = await import('../public/core/portfolio.js');
   const a = { ceiling: 12, rec: 'COMPRAR' };
-  const good = { aiRec: 'AGUARDAR', verdict: 'PARCIAL', quality: 8, riskLevel: 'medio', dividendQuality: 'incerta' };
+  const good = { aiRec: 'AGUARDAR', verdict: 'PARCIAL', quality: 8, riskLevel: 'medio', dividendQuality: 'sustentavel' };
   assert.equal(aiWaitReleased(a, good, 10, { aiWaitMode: 'equilibrado' }), true);
   assert.equal(aiWaitReleased(a, good, 10, { aiWaitMode: 'estrito' }), false);
   assert.equal(aiWaitReleased(a, { ...good, verdict: 'DISCORDA' }, 10, {}), false, 'discorda sempre bloqueia');
   assert.equal(aiWaitReleased(a, { ...good, riskLevel: 'alto' }, 10, {}), false);
   assert.equal(aiWaitReleased(a, { ...good, quality: 6 }, 10, {}), false);
   assert.equal(aiWaitReleased(a, { ...good, dividendQuality: 'insustentavel' }, 10, {}), false);
+  assert.equal(aiWaitReleased(a, { ...good, dividendQuality: 'incerta' }, 10, {}), false, 'dividendo incerto não libera');
   assert.equal(aiWaitReleased(a, good, 11.5, {}), false, 'menos de 10% abaixo do teto');
 });
 
@@ -1146,4 +1147,16 @@ test('o que o DIVO11 tem dentro conta no limite de setor (DIVO11 + PETR4 no mesm
   const com = planAporte({ amount: 40, holdings, reports: r, settings: st });
   assert.ok(!com.lines.some((l) => l.ticker === 'PETR4'), 'contando a Petrobras do DIVO11, o setor passa do limite');
   assert.match(com.excludedItems.find((x) => x.ticker === 'PETR4').detail, /DIVO11 tem dentro/);
+});
+
+test('posição nova no mesmo setor só se tiver nota claramente maior que a sua', () => {
+  const r = [normalizeReport({ assets: [
+    { ticker: 'BTLG11', segment: 'Logístico', allocationPct: 50, price: 100, ceilingPrice: 120, recommendation: 'COMPRAR' },
+    { ticker: 'HGLG11', segment: 'Logístico', allocationPct: 50, price: 100, ceilingPrice: 120, recommendation: 'COMPRAR' },
+  ] }, { type: 'fiis', month: '2026-12' })];
+  const holdings = [{ id: 'a', ticker: 'BTLG11', type: 'fiis', qty: 1, price: 100 }, { id: 'b', ticker: 'XPML11', type: 'fiis', qty: 1, price: 100, segment: 'Shopping' }, { id: 'c', ticker: 'KNRI11', type: 'fiis', qty: 1, price: 100, segment: 'Híbrido' }];
+  const st = { targets: { acoes: 0, fiis: 1, internacional: 0 }, usdBrl: 5, maxOrders: 0, maxNew: 1, limits: { fiis: 0.9, setor: 0.9 } };
+  const p = planAporte({ amount: 100, holdings, reports: r, settings: st });
+  assert.ok(p.excludedItems.some((x) => x.ticker === 'HGLG11' && x.category === 'mesmo-setor'));
+  assert.ok(!planAporte({ amount: 100, holdings, reports: r, settings: { ...st, preferOwned: false } }).excludedItems.some((x) => x.category === 'mesmo-setor'));
 });

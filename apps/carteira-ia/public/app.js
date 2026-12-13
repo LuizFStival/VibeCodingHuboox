@@ -1239,7 +1239,7 @@ function aiFinalCard(plan, ov) {
 const EXCLUDED_LABEL = {
   concentracao: 'Concentração no ativo', setor: 'Concentração no setor', teto: 'Preço acima do teto', casa: 'O relatório recomenda aguardar',
   ia: 'A pesquisa da IA não recomenda comprar', dados: 'Faltam dados atuais (revise a pesquisa)', novas: 'Limite de posições novas',
-  ordens: 'Limite de compras', posicoes: 'Classe já tem posições demais (só reforça)', orcamento: 'Orçamento', atratividade: 'Baixa atratividade', 'menor-ganho': 'Outras compras foram melhores',
+  ordens: 'Limite de compras', 'mesmo-setor': 'Já tem um do mesmo setor tão bom quanto (reforça o seu)', posicoes: 'Classe já tem posições demais (só reforça)', orcamento: 'Orçamento', atratividade: 'Baixa atratividade', 'menor-ganho': 'Outras compras foram melhores',
 };
 /** Quem ficou de fora, agrupado pelo motivo (expansível, para a tela não ficar poluída). */
 function excludedDetails(items) {
@@ -1350,7 +1350,7 @@ function limitsRow(s) {
       h('div', { class: 'row', style: { 'margin-top': '6px' } }, [['equilibrado', 'Equilibrado (recomendado)', 'compra aos poucos se a IA não discordou e o ativo é bom e barato: qualidade ≥ 7, risco não alto, dividendo sustentável e ≥ 10% abaixo do teto'], ['estrito', 'Estrito', 'nunca compra']].map(([k, label, tip]) => h('button', {
         class: `btn small${(s.aiWaitMode ?? 'equilibrado') === k ? ' primary' : ''}`, type: 'button', title: tip, onclick: () => { svc.updateSettings({ aiWaitMode: k }); render(); },
       }, label))),
-      h('p', { class: 'muted small', style: { 'margin-top': '4px' } }, (s.aiWaitMode ?? 'equilibrado') === 'equilibrado' ? 'Libera a compra gradual só quando a IA não discordou e o ativo tem qualidade ≥ 7, risco não alto, dividendo não insustentável e preço ≥ 10% abaixo do teto. "Discorda" continua bloqueando sempre.' : 'Qualquer "aguardar" ou "manter" da IA tira o ativo da compra.')),
+      h('p', { class: 'muted small', style: { 'margin-top': '4px' } }, (s.aiWaitMode ?? 'equilibrado') === 'equilibrado' ? 'Libera a compra gradual só quando a IA não discordou e o ativo tem qualidade ≥ 7, risco não alto, dividendo confirmado como sustentável e preço ≥ 10% abaixo do teto. "Discorda" continua bloqueando sempre.' : 'Qualquer "aguardar" ou "manter" da IA tira o ativo da compra.')),
     h('label', { class: 'check', style: { 'margin-top': '8px' } }, 'Folga: comprar até', h('input', { id: 'limitMargin', type: 'number', min: 0, max: 5, step: 0.5, value: String(Math.round((s.limitMargin ?? 0.01) * 1000) / 10), style: { width: '60px' },
       onchange: (e) => { svc.updateSettings({ limitMargin: Math.min(5, Math.max(0, Number(e.target.value) || 0)) / 100 }); render(); } }), 'ponto(s) abaixo de cada limite (espaço para a cotação subir depois da compra)'),
     h('p', { class: 'muted small', style: { 'margin-top': '6px' } }, 'Como escolher: 100 ÷ limite ≈ quantos ativos a classe precisa ter, no mínimo, para caber tudo (15% → 7 ações; 12% → 8 FIIs). Limite menor espalha mais o risco; maior deixa concentrar nos melhores. Quem já passou do limite não é vendido: só para de receber aporte até o peso cair.'));
