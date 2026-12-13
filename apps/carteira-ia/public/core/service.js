@@ -47,6 +47,25 @@ export function createService(store) {
       return [...new Set(d().reports.map((r) => r.month))].sort().reverse();
     },
     reportsFor,
+    /**
+     * Qual versão de cada relatório está valendo no mês: arquivo, quando foi lido,
+     * quantos ativos e se a pesquisa da IA é posterior a essa leitura.
+     */
+    inUse(month) {
+      const latest = [...new Set(d().reports.map((r) => r.month))].sort().reverse()[0] ?? null;
+      const types = TYPE_IDS.map((type) => {
+        const r = d().reports.find((x) => x.month === month && x.type === type);
+        if (!r) return { type, report: null };
+        const items = d().analyses[r.id]?.items ?? {};
+        const anAt = d().analyses[r.id]?.at ?? null;
+        const tickers = r.assets.map((a) => a.ticker);
+        const done = tickers.filter((t) => items[t]);
+        const stale = done.filter((t) => { const at = items[t].analyzedAt ?? anAt; return at && r.importedAt && at < r.importedAt; });
+        const research = !done.length ? 'pendente' : stale.length ? 'antiga' : done.length < tickers.length ? 'parcial' : 'ok';
+        return { type, report: r, tickers, researched: done.length - stale.length, stale: stale.length, research };
+      });
+      return { month, latest, isLatest: month === latest, older: [...new Set(d().reports.map((r) => r.month))].filter((m) => m < month).sort().reverse(), types };
+    },
     report: (id) => d().reports.find((r) => r.id === id) ?? null,
     analysis: (id) => d().analyses[id] ?? null,
     analysesFor,

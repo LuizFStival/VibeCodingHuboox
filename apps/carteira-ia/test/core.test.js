@@ -987,3 +987,32 @@ test('preço de agora na proposta: recalcula e confere o teto de novo', () => {
   svc.setPlanPrice('2026-11', t, null);
   assert.equal(svc.planOverrides('2026-11').prices[t], undefined);
 });
+
+test('versão em uso: mostra o relatório valendo no mês e se a pesquisa é posterior à leitura', async () => {
+  const svc = createSvc(createStore(memoryStorage()));
+  svc.importReportJson({ ...fixture('acoes.json'), type: 'acoes', month: '2026-11' });
+  svc.importReportJson({ ...fixture('acoes.json'), type: 'acoes', month: '2026-12' }, { filename: 'Carteira Ações - Dezembro26.pdf' });
+  let u = svc.inUse('2026-12');
+  assert.equal(u.isLatest, true);
+  assert.deepEqual(u.older, ['2026-11']);
+  const ac = u.types.find((t) => t.type === 'acoes');
+  assert.equal(ac.report.filename, 'Carteira Ações - Dezembro26.pdf');
+  assert.equal(ac.tickers.length, 5);
+  assert.equal(ac.research, 'pendente');
+  assert.equal(u.types.find((t) => t.type === 'fiis').report, null);
+  assert.equal(svc.inUse('2026-11').isLatest, false);
+
+  const id = '2026-12:acoes';
+  const all = ac.tickers.map((t) => ({ ticker: t, veredito: 'CONCORDA', resumo: 'ok' }));
+  svc.importManualAnalysis(id, JSON.stringify({ ativos: all.slice(0, 2) }));
+  assert.equal(svc.inUse('2026-12').types[0].research, 'parcial');
+  svc.importManualAnalysis(id, JSON.stringify({ ativos: all }));
+  assert.equal(svc.inUse('2026-12').types[0].research, 'ok');
+
+  // Subir o PDF de novo: a versão nova substitui e a pesquisa vira "antiga".
+  await new Promise((r) => setTimeout(r, 5));
+  svc.importReportJson({ ...fixture('acoes.json'), type: 'acoes', month: '2026-12' }, { filename: 'v2.pdf' });
+  u = svc.inUse('2026-12');
+  assert.equal(u.types[0].report.filename, 'v2.pdf');
+  assert.equal(u.types[0].research, 'antiga');
+});

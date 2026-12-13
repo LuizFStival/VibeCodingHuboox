@@ -352,7 +352,55 @@ function renderReports() {
   }));
 
   const r = reports.find((x) => x.type === state.type);
-  return [stepsCard(), cards, r ? reportDetail(r, analyses) : null, manualReadCard(false)];
+  return [stepsCard(), inUseCard(state.month), cards, r ? reportDetail(r, analyses) : null, manualReadCard(false)];
+}
+
+const dateTimeBR = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const RESEARCH_TXT = {
+  ok: ['falta', '✓ pesquisa feita depois desta leitura'],
+  parcial: ['preco', 'pesquisa incompleta'],
+  antiga: ['preco', 'pesquisa anterior a esta leitura — refaça no passo 2'],
+  pendente: ['preco', 'sem pesquisa ainda — faça no passo 2'],
+};
+
+/** "Versão em uso": prova de que o que foi subido é o que a pesquisa e o aporte estão usando. */
+function inUseCard(month) {
+  const u = svc.inUse(month);
+  const rows = u.types.map(({ type, report: r, tickers, researched, stale, research }) => {
+    if (!r) return h('li', { class: 'preco' }, h('b', {}, ASSET_TYPES[type].label), ` — nenhum relatório de ${monthLong(month)}. O aporte fica sem essa classe até você subir o PDF.`);
+    const checks = checkReport(r);
+    const bad = checks.filter((c) => !c.ok).length;
+    const ex = r.extraction;
+    const [cls, txt] = RESEARCH_TXT[research];
+    const detail = research === 'parcial' ? ` (${researched} de ${tickers.length} ativos)` : research === 'antiga' ? ` (${stale} de ${tickers.length})` : '';
+    return h('li', { class: bad || cls === 'preco' ? 'preco' : 'falta' },
+      h('div', { class: 'row', style: { gap: '8px', 'align-items': 'baseline' } },
+        h('b', {}, ASSET_TYPES[type].label), h('span', { class: 'badge' }, monthLong(r.month)),
+        h('span', { class: 'small' }, `${tickers.length} ativos`)),
+      h('div', { class: 'small' }, [r.filename || 'arquivo sem nome', `lido em ${dateTimeBR(r.importedAt)}`,
+        ex?.manual ? 'lido pelo chat' : ex?.pagesTotal ? `${ex.pagesSent} de ${ex.pagesTotal} páginas` : null,
+        r.title || null].filter(Boolean).join(' · ')),
+      h('div', { class: 'small' }, `${bad ? `! leitura com ${bad} ponto(s) para conferir` : '✓ leitura conferida'} · ${txt}${detail}`),
+      h('div', { class: 'small muted', style: { 'margin-top': '2px' } }, tickers.join(' · ')));
+  });
+  const all = u.types.every((t) => t.report);
+  return card('Versão em uso', h('span', { class: `badge ${u.isLatest && all ? 'rec-COMPRAR' : 'rec-AGUARDAR'}` }, u.isLatest ? `${monthLong(month)} · a mais recente` : `${monthLong(month)} · não é a mais recente`),
+    h('p', { class: 'muted small', style: { 'margin-bottom': '8px' } },
+      `Estes são exatamente os relatórios que a pesquisa (2), a carteira (3) e o aporte (4) estão usando agora. Se você subir de novo o PDF de uma classe, a versão nova substitui esta e o horário "lido em" muda.`),
+    !u.isLatest ? h('p', { class: 'small', style: { 'margin-bottom': '8px' } }, `Existe ${monthLong(u.latest)} guardado. `,
+      h('button', { class: 'btn small primary', type: 'button', onclick: () => { state.month = u.latest; refreshMonths(); render(); } }, `Usar ${monthLong(u.latest)}`)) : null,
+    h('ul', { class: 'alert-list' }, rows),
+    u.older.length ? h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, `Meses anteriores guardados só como histórico (não entram no aporte de ${monthLong(month)}): ${u.older.map(monthLong).join(', ')}.`) : null);
+}
+
+/** Uma linha curta no aporte: de onde vieram os dados. */
+function inUseLine(month) {
+  const u = svc.inUse(month);
+  const parts = u.types.map(({ type, report: r, tickers, research }) => (r
+    ? `${ASSET_TYPES[type].short} ${monthShort(r.month)} (${tickers.length} ativos, lido ${dateTimeBR(r.importedAt)}${research === 'ok' ? '' : ', pesquisa ' + research})`
+    : `${ASSET_TYPES[type].short}: sem relatório`));
+  return h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Baseado em: ', parts.join(' · '), ' ',
+    h('button', { class: 'btn small', type: 'button', onclick: () => setTab('reports') }, 'ver versão em uso'));
 }
 
 function reportDetail(r, analyses) {
@@ -916,7 +964,7 @@ function renderAporte() {
   const proposeCard = h('div', { class: 'card row' }, proposeBtn,
     proposed ? h('button', { class: 'btn', type: 'button', title: 'Copia o balanço usado, como o app chegou na proposta e onde colocar o dinheiro, com o pedido de opinião', onclick: copyForAi }, '📋 Copiar proposta para a IA') : null,
     h('span', { class: 'muted small' }, state.proposedKey && !proposed ? 'Você mudou o valor ou a divisão: clique para recalcular a proposta.' : proposed ? 'Proposta abaixo. Para uma segunda opinião, copie para a IA e cole a resposta em "Opinião final da IA".' : 'Escolha o perfil e o valor acima e clique para ver onde colocar o dinheiro.'));
-  if (!proposed) return [form, proposeCard, registeredCard(state.month)];
+  if (!proposed) return [inUseLine(state.month), form, proposeCard, registeredCard(state.month)];
 
   const kpis = h('div', { class: 'grid kpis', id: 'plano' },
     kpi('Aporte em reais', brl(plan.brlAmount), plan.usdCash > 0 || plan.reserve > 0 ? [plan.usdCash > 0 ? `+ US$ ${num(plan.usdCash)} na corretora` : '', plan.reserve > 0 ? `+ ${brl(plan.reserve)} na caixinha` : ''].filter(Boolean).join(' ') : null, 'hero'),
@@ -997,7 +1045,7 @@ function renderAporte() {
       ov.include.length ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Incluídos por você:'), ov.include.map((t) => h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(t, 'reset') }, `${t} ✕`))) : null,
       ov.exclude.length ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Tirados por você:'), ov.exclude.map((t) => h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(t, 'reset') }, `desfazer ${t}`))) : null));
 
-  return [form, proposeCard, kpis, aiFinalCard(plan, ov), balance, notices, lines, review, adjust, attention, registerCard(plan, s), classes];
+  return [inUseLine(state.month), form, proposeCard, kpis, aiFinalCard(plan, ov), balance, notices, lines, review, adjust, attention, registerCard(plan, s), classes];
 }
 
 /** Versão final: o que a revisão da IA mudou na proposta, o que não deu para aplicar e por quê. */
