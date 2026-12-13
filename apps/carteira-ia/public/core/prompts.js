@@ -161,9 +161,11 @@ export function manualAnalysisPrompt(report, assets, today) {
     'Avalie a QUALIDADE (0 a 10) e se o dividendo é sustentável (coberto pelo resultado recorrente, sem depender de reservas, vendas de imóveis ou ganhos não recorrentes). DY alto sem recorrência não é ponto positivo.',
     'Informe a data dos dados (dataDados) e não trate cotações antigas como atuais.',
     'Seja breve para caber tudo: no máximo 3 fundamentos, 2 notícias e 2 riscos por ativo.',
+    report.type === 'internacional' ? 'Inclua em "dolarHoje" a cotação comercial do dólar em reais de hoje (valor com 2 a 4 casas e a data), pesquisada na web.' : '',
     `Responda com UM ÚNICO bloco de código JSON (sem texto fora dele), com os ${assets.length} ativos, neste formato:`,
     JSON.stringify({
       visaoGeral: 'parágrafo curto sobre o cenário atual',
+      ...(report.type === 'internacional' ? { dolarHoje: { valor: 0, data: 'AAAA-MM-DD' } } : {}),
       ativos: [{
         ticker: 'TICKER', veredito: 'CONCORDA | PARCIAL | DISCORDA', recomendacaoIA: 'COMPRAR | AGUARDAR | MANTER | VENDER',
         precoAtual: 0, resumo: '2 a 3 frases', fundamentos: ['indicador: valor (período)'],
@@ -253,7 +255,9 @@ export function normalizeAnalysis(raw, tickers, sources = []) {
       sources: (sources.length ? sources : arr(a.fontes, 8).map((u) => ({ uri: safeHttpUrl(u?.url ?? u), title: '' })).filter((x) => x.uri)).slice(0, 8),
     };
   }
-  return { overview: str(raw?.visaoGeral, 1500), items };
+  const usd = parseNumber(raw?.dolarHoje?.valor ?? raw?.dolarHoje);
+  const usdBrl = usd > 2 && usd < 20 ? { value: usd, date: str(raw?.dolarHoje?.data, 10) || null } : null;
+  return { overview: str(raw?.visaoGeral, 1500), items, usdBrl };
 }
 
 // ---------------------------------------------------------------- revisão do aporte

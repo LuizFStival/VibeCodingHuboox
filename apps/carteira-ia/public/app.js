@@ -393,6 +393,23 @@ function inUseCard(month) {
     u.older.length ? h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, `Meses anteriores guardados só como histórico (não entram no aporte de ${monthLong(month)}): ${u.older.map(monthLong).join(', ')}.`) : null);
 }
 
+/** Cotação do dólar: pede para atualizar quando está velha (o app não consegue buscar sozinho). */
+function dollarCard(month) {
+  const u = svc.usdStatus(month);
+  const when = u.at ? new Date(u.at).toLocaleDateString('pt-BR') : 'nunca confirmada';
+  if (!u.stale) return h('p', { class: 'muted small', style: { margin: '0 0 6px' } }, `Dólar: R$ ${u.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} (atualizado em ${when}). `,
+    h('a', { href: 'https://www.google.com/search?q=cota%C3%A7%C3%A3o+d%C3%B3lar+hoje', target: '_blank', rel: 'noopener' }, 'conferir'));
+  const input = h('input', { id: 'usdNow', type: 'number', min: 1, step: 0.0001, value: String(u.suggestion?.value ?? u.value), style: { width: '110px' } });
+  const save = (v) => { const n = Math.round((Number(v) || 0) * 10000) / 10000; if (!(n > 1 && n < 20)) { toast('Digite a cotação em reais, ex.: 5,42.', true); return; } svc.updateSettings({ usdBrl: n }); toast(`Dólar atualizado: R$ ${n.toLocaleString('pt-BR')}.`); render(); };
+  return h('div', { class: 'notice', style: { 'margin-bottom': '12px' } },
+    h('b', {}, 'Atualize a cotação do dólar antes de propor o aporte'),
+    h('p', { class: 'small', style: { margin: '4px 0 8px' } }, `Está em R$ ${u.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (${when}). Ela converte o internacional e a caixinha. O app não consegue buscar a cotação sozinho (a página do Claude não acessa sites de fora), então confira e confirme aqui.`),
+    u.suggestion ? h('p', { class: 'small', style: { margin: '0 0 8px' } }, `A pesquisa do internacional trouxe R$ ${u.suggestion.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}${u.suggestion.date ? ` (${u.suggestion.date.split('-').reverse().join('/')})` : ''}.`) : null,
+    h('div', { class: 'row' }, 'R$', input,
+      h('button', { class: 'btn small primary', type: 'button', onclick: () => save(input.value) }, 'Confirmar cotação'),
+      h('a', { class: 'btn small', href: 'https://www.google.com/search?q=cota%C3%A7%C3%A3o+d%C3%B3lar+hoje', target: '_blank', rel: 'noopener' }, 'Ver o dólar de hoje no Google')));
+}
+
 /** Uma linha curta no aporte: de onde vieram os dados. */
 function inUseLine(month) {
   const u = svc.inUse(month);
@@ -982,7 +999,7 @@ function renderAporte() {
   const proposeCard = h('div', { class: 'card row' }, proposeBtn,
     proposed ? h('button', { class: 'btn', type: 'button', title: 'Copia o balanço usado, como o app chegou na proposta e onde colocar o dinheiro, com o pedido de opinião', onclick: copyForAi }, '📋 Copiar proposta para a IA') : null,
     h('span', { class: 'muted small' }, state.proposedKey && !proposed ? 'Você mudou o valor ou a divisão: clique para recalcular a proposta.' : proposed ? 'Proposta abaixo. Para uma segunda opinião, copie para a IA e cole a resposta em "Opinião final da IA".' : 'Escolha o perfil e o valor acima e clique para ver onde colocar o dinheiro.'));
-  if (!proposed) return [inUseLine(state.month), form, proposeCard, registeredCard(state.month)];
+  if (!proposed) return [inUseLine(state.month), dollarCard(state.month), form, proposeCard, registeredCard(state.month)];
 
   const kpis = h('div', { class: 'grid kpis', id: 'plano' },
     kpi('Aporte em reais', brl(plan.brlAmount), plan.usdCash > 0 || plan.reserve > 0 ? [plan.usdCash > 0 ? `+ US$ ${num(plan.usdCash)} na corretora` : '', plan.reserve > 0 ? `+ ${brl(plan.reserve)} na caixinha` : ''].filter(Boolean).join(' ') : null, 'hero'),
@@ -1063,7 +1080,7 @@ function renderAporte() {
       ov.include.length ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Incluídos por você:'), ov.include.map((t) => h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(t, 'reset') }, `${t} ✕`))) : null,
       ov.exclude.length ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Tirados por você:'), ov.exclude.map((t) => h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(t, 'reset') }, `desfazer ${t}`))) : null));
 
-  return [inUseLine(state.month), form, proposeCard, kpis, leftoverCard(plan, aporte), aiFinalCard(plan, ov), balance, notices, lines, review, adjust, attention, registerCard(plan, s), classes];
+  return [inUseLine(state.month), dollarCard(state.month), form, proposeCard, kpis, leftoverCard(plan, aporte), aiFinalCard(plan, ov), balance, notices, lines, review, adjust, attention, registerCard(plan, s), classes];
 }
 
 /** Versão final: o que a revisão da IA mudou na proposta, o que não deu para aplicar e por quê. */

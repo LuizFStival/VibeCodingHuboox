@@ -254,6 +254,7 @@ export function createService(store) {
         data.analyses[id] = {
           at: new Date().toISOString(), model: 'manual (chat com pesquisa)',
           overview: norm.overview || prev?.overview || '',
+          usdBrl: norm.usdBrl ?? prev?.usdBrl ?? null,
           items, errors: [],
           pending: report.assets.filter((a) => !items[a.ticker]).map((a) => a.ticker),
         };
@@ -405,7 +406,25 @@ export function createService(store) {
 
     // ---------------- configurações
     settings: () => d().settings,
-    updateSettings(patch) { store.update((data) => { data.settings = { ...data.settings, ...patch, targets: { ...data.settings.targets, ...(patch.targets ?? {}) } }; }); },
+    updateSettings(patch) {
+      // A cotação do dólar guarda quando foi informada, para o app pedir de novo quando ficar velha.
+      const stamp = 'usdBrl' in patch && !('usdBrlAt' in patch) ? { usdBrlAt: new Date().toISOString() } : {};
+      store.update((data) => { data.settings = { ...data.settings, ...patch, ...stamp, targets: { ...data.settings.targets, ...(patch.targets ?? {}) } }; });
+    },
+    /**
+     * Situação da cotação do dólar: velha se nunca foi confirmada, se tem mais de 3 dias ou se
+     * é anterior aos relatórios do mês. Traz a sugestão da pesquisa do internacional, se houver.
+     */
+    usdStatus(month, now = new Date()) {
+      const s = d().settings;
+      const at = s.usdBrlAt ? new Date(s.usdBrlAt) : null;
+      const reps = reportsFor(month);
+      const newest = reps.map((r) => r.importedAt).filter(Boolean).sort().pop();
+      const intl = reps.find((r) => r.type === 'internacional');
+      const suggestion = intl ? d().analyses[intl.id]?.usdBrl ?? null : null;
+      const stale = !at || (now - at) / 86400000 > 3 || (newest && at < new Date(newest));
+      return { value: Number(s.usdBrl) || 0, at: s.usdBrlAt ?? null, stale, suggestion };
+    },
     get model() { return d().model; },
     setModel(m) { store.update((data) => { data.model = m || null; }); },
 

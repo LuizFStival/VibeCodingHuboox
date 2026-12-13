@@ -1064,3 +1064,18 @@ test('máximo de posições por classe: classe cheia não abre ativo novo, só r
   const free = svc.plan('2026-10', 1000);
   assert.ok(!free.excludedItems.some((x) => x.category === 'posicoes'));
 });
+
+test('cotação do dólar: fica "velha" sem confirmação, depois de 3 dias ou com relatório mais novo; pesquisa sugere o valor', () => {
+  const svc = createService(createStore(memoryStorage()));
+  svc.importReportJson({ ...fixture('internacional.json'), type: 'internacional', month: '2026-12' });
+  assert.equal(svc.usdStatus('2026-12').stale, true, 'nunca confirmada');
+  svc.updateSettings({ usdBrl: 5.42 });
+  const u = svc.usdStatus('2026-12');
+  assert.equal(u.stale, false); assert.equal(u.value, 5.42); assert.ok(u.at);
+  assert.equal(svc.usdStatus('2026-12', new Date(Date.now() + 4 * 86400000)).stale, true, 'mais de 3 dias');
+  const id = '2026-12:internacional';
+  const t = svc.report(id).assets[0].ticker;
+  svc.importManualAnalysis(id, JSON.stringify({ dolarHoje: { valor: '5,5123', data: '2026-12-13' }, ativos: [{ ticker: t, veredito: 'CONCORDA', resumo: 'ok' }] }));
+  assert.deepEqual(svc.usdStatus('2026-12').suggestion, { value: 5.5123, date: '2026-12-13' });
+  assert.match(svc.manualPrompt(id).prompt, /dolarHoje/);
+});
