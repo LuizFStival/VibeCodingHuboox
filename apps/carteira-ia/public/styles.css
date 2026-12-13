@@ -292,3 +292,49 @@ body.privacy .tab-panel input:focus { filter: none; }
 .step b { font-size: 14px; }
 .step span.small { color: var(--muted); }
 .reg-table input { width: 110px; }
+
+/* ---------- versão em uso (compacta) */
+.iu-list { display: grid; gap: 6px; }
+.iu-item { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.iu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; padding: 10px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.iu-row:hover { background: var(--surface-2); }
+.iu-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iu-caret { color: var(--muted); }
+.iu-detail { display: grid; gap: 6px; padding: 0 12px 12px 30px; }
+.iu-detail ul { margin: 4px 0 0; padding-left: 18px; }
+.chip-status { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.chip-status.ok { color: var(--buy); background: var(--buy-bg); }
+.chip-status.warn { color: var(--wait); background: var(--wait-bg); }
+.chip-status.info { color: var(--hold); background: var(--hold-bg); }
+
+/* ---------- aporte: resultado primeiro */
+.hero-grid { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.hero-grid .kpis { margin: 0; }
+.hero-amount input { font-size: 22px; font-weight: 700; padding: 10px 12px; width: 100%; }
+details.rules > summary, details.fold > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; list-style: none; padding: 2px 0; }
+details.rules > summary::-webkit-details-marker, details.fold > summary::-webkit-details-marker { display: none; }
+details.rules > summary::before, details.fold > summary::before { content: '▸'; color: var(--muted); }
+details.rules[open] > summary::before, details.fold[open] > summary::before { content: '▾'; }
+details.rules[open] > summary { margin-bottom: 12px; }
+details.fold > .card { margin-top: 10px; }
+.buy-table td { vertical-align: top; }
+.buy-table .tk small { white-space: normal; max-width: 260px; }
+
+/* ---------- saúde da carteira */
+.health td { vertical-align: top; }
+.meter-cell { display: grid; gap: 4px; min-width: 150px; }
+.meter { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.meter-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.meter-fill.over { background: var(--wait); }
+.over-txt { color: var(--wait); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .mstack thead { display: none; }
+  .mstack tr { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .mstack td { display: flex; justify-content: space-between; gap: 12px; border: 0 !important; padding: 2px 0 !important; text-align: right; }
+  .mstack td::before { content: attr(data-l); color: var(--muted); font-size: 12.5px; text-align: left; }
+  .mstack td.tk { display: block; text-align: left; }
+  .mstack td.tk::before { content: none; }
+  .mstack tfoot td { justify-content: flex-end; }
+}
