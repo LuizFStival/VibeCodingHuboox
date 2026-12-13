@@ -1174,3 +1174,18 @@ test('posição nova no mesmo setor só se tiver nota claramente maior que a sua
   assert.ok(p.excludedItems.some((x) => x.ticker === 'HGLG11' && x.category === 'mesmo-setor'));
   assert.ok(!planAporte({ amount: 100, holdings, reports: r, settings: { ...st, preferOwned: false } }).excludedItems.some((x) => x.category === 'mesmo-setor'));
 });
+
+test('texto para outra IA descreve o modo realmente usado', () => {
+  const r = [normalizeReport({ assets: [
+    { ticker: 'AAAA3', allocationPct: 50, price: 10, ceilingPrice: 13, recommendation: 'COMPRAR' },
+    { ticker: 'BBBB3', allocationPct: 50, price: 10, ceilingPrice: 13, recommendation: 'COMPRAR' },
+  ] }, { type: 'acoes', month: '2026-10' })];
+  const an = { BBBB3: { verdict: 'PARCIAL', aiRec: 'AGUARDAR', searched: true } };
+  const st = { targets: { acoes: 1, fiis: 0, internacional: 0 }, usdBrl: 5, respectAi: true, maxOrders: 0, bySegment: false, maxNew: -1 };
+  const livre = planSummaryText(planAporte({ amount: 500, holdings: [], reports: r, analyses: an, settings: { ...st, respectAiWait: false } }));
+  assert.match(livre, /modo LIVRE em uso/);
+  assert.doesNotMatch(livre, /modo EQUILIBRADO/);
+  const eq = planSummaryText(planAporte({ amount: 500, holdings: [], reports: r, analyses: an, settings: { ...st, allowWait: ['BBBB3'] } }));
+  assert.match(eq, /modo EQUILIBRADO em uso/);
+  assert.match(eq, /Exceções liberadas à mão pelo investidor: BBBB3/);
+});

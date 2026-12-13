@@ -460,15 +460,20 @@ export function createService(store) {
       const left = base.brlLeftover ?? base.leftover ?? 0;
       if (left < Math.max(50, amount * 0.25)) return [];
       const s = d().settings;
-      const LOOSE = { acoes: 0.2, fiis: 0.15, internacional: 0.25, etfAmplo: 0.5, setor: 0.3 };
+      // "Mais concentrado" nunca baixa um limite que você já tem: fica com o maior de cada um.
+      const CONC = { acoes: 0.2, fiis: 0.2, internacional: 0.4, etfAmplo: 0.5, setor: 0.3 };
+      const curL = { acoes: 0.15, fiis: 0.12, internacional: 0.2, etfAmplo: 0.4, setor: 0.2, ...(s.limits ?? {}) };
+      const LOOSE = Object.fromEntries(Object.keys(CONC).map((k) => [k, Math.max(CONC[k], curL[k] ?? 0)]));
+      const pc = (v) => `${Math.round(v * 100)}%`;
       const options = [
         { id: 'aiWait', label: 'Comprar também onde a IA só pediu "aguardar" (sem discordar) e o relatório diz COMPRAR', patch: { respectAiWait: false } },
-        { id: 'limits', label: 'Limites "Mais concentrado" (20% por ação, 15% por FII, 30% por setor)', patch: { limits: LOOSE } },
+        { id: 'limits', label: `Limites "Mais concentrado" (${pc(LOOSE.acoes)} por ação, ${pc(LOOSE.fiis)} por FII, ${pc(LOOSE.setor)} por setor)`, patch: { limits: LOOSE } },
         { id: 'both', label: 'As duas coisas juntas', patch: { respectAiWait: false, limits: LOOSE } },
       ];
       const out = [];
       for (const o of options) {
         if (o.patch.respectAiWait === false && s.respectAiWait === false) continue;
+        if (o.id === 'limits' && Object.keys(LOOSE).every((k) => Math.abs(LOOSE[k] - curL[k]) < 0.001)) continue;
         const saved = d().settings;
         try {
           store.data.settings = { ...saved, ...o.patch };

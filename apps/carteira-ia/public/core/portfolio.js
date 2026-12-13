@@ -502,7 +502,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     investedBefore: cmp.total, reservedBefore: usdCashBRL + reserve,
     attention: excluded.aiWait.map((x) => x.ticker),
     attentionItems: excluded.aiWait,
-    released, allowedWait: [...allowWait], maxPositions: maxPos,
+    released, allowedWait: [...allowWait], aiMode: settings.respectAiWait === false ? 'livre' : (settings.aiWaitMode ?? DEFAULT_SETTINGS.aiWaitMode), userExcludedList: [...exclude], maxPositions: maxPos,
     queue, userExcluded: excluded.user, included: [...include],
     lines: bought, classes, warnings,
     sellAlerts: cmp.alerts.filter((a) => a.kind === 'vender'),
