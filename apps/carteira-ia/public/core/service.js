@@ -423,6 +423,33 @@ export function createService(store) {
       return planAporte({ amount, holdings: d().holdings, reports: reportsFor(month), analyses: analysesFor(month),
         settings: { ...s, include, exclude, prices: ov.prices ?? {}, limits: { ...(s.limits ?? {}), ...(ai.limits ?? {}) }, maxNew: ai.maxNew ?? s.maxNew } });
     },
+    /**
+     * Quando sobra muito dinheiro, testa afrouxar uma regra por vez (e juntas) e diz quanto
+     * cada alternativa investiria. Não muda nada: o usuário escolhe se quer aplicar.
+     */
+    planAlternatives(month, amount, base = this.plan(month, amount)) {
+      const left = base.brlLeftover ?? base.leftover ?? 0;
+      if (left < Math.max(50, amount * 0.25)) return [];
+      const s = d().settings;
+      const LOOSE = { acoes: 0.2, fiis: 0.15, internacional: 0.25, etfAmplo: 0.5, setor: 0.3 };
+      const options = [
+        { id: 'aiWait', label: 'Comprar também onde a IA só pediu "aguardar" (sem discordar) e o relatório diz COMPRAR', patch: { respectAiWait: false } },
+        { id: 'limits', label: 'Limites "Mais concentrado" (20% por ação, 15% por FII, 30% por setor)', patch: { limits: LOOSE } },
+        { id: 'both', label: 'As duas coisas juntas', patch: { respectAiWait: false, limits: LOOSE } },
+      ];
+      const out = [];
+      for (const o of options) {
+        if (o.patch.respectAiWait === false && s.respectAiWait === false) continue;
+        const saved = d().settings;
+        try {
+          store.data.settings = { ...saved, ...o.patch };
+          const p = this.plan(month, amount);
+          const inv = p.brlInvested ?? p.invested ?? 0;
+          if (inv > (base.brlInvested ?? base.invested ?? 0) + 30) out.push({ ...o, invested: inv, leftover: p.brlLeftover ?? p.leftover ?? 0, lines: p.lines.map((l) => ({ ticker: l.ticker, qty: l.qty, amount: l.amount })) });
+        } finally { store.data.settings = saved; }
+      }
+      return out;
+    },
     /** Ajuste manual da proposta do mês: tirar ou incluir um ativo (ex.: aplicar a sugestão da IA). */
     planOverrides: (month) => d().settings.planOverrides?.[month] ?? { include: [], exclude: [] },
     togglePlan(month, ticker, action) {

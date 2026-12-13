@@ -1024,3 +1024,16 @@ test('conferência aponta contradição entre a tabela e o texto de mudanças, e
   assert.match(bad, /Contradição no próprio relatório: SAPR11 está COMPRAR/);
   assert.match(bad, /acima do teto: SAPR11/);
 });
+
+test('sobrou muito dinheiro: alternativas afrouxando uma regra por vez, sem mudar as configurações', () => {
+  const svc = createService(createStore(memoryStorage()));
+  svc.importReportJson({ ...fixture('acoes.json'), type: 'acoes', month: '2026-10' });
+  svc.updateSettings({ targets: { acoes: 1, fiis: 0, internacional: 0 }, requireResearch: false, limits: { acoes: 0.01, setor: 0.01 } });
+  svc.importHoldingsText('AAAA3 10 10\nBBBB3 10 10\nCCCC3 10 10');
+  const base = svc.plan('2026-10', 1000);
+  const before = JSON.stringify(svc.settings());
+  const alts = svc.planAlternatives('2026-10', 1000, base);
+  assert.equal(JSON.stringify(svc.settings()), before, 'não altera as configurações');
+  for (const a of alts) assert.ok(a.invested > (base.brlInvested ?? base.invested));
+  assert.ok(alts.some((a) => a.id === 'limits' || a.id === 'both'), JSON.stringify(alts.map((a) => a.id)));
+});

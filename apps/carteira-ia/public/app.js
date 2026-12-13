@@ -1063,10 +1063,38 @@ function renderAporte() {
       ov.include.length ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Incluídos por você:'), ov.include.map((t) => h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(t, 'reset') }, `${t} ✕`))) : null,
       ov.exclude.length ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Tirados por você:'), ov.exclude.map((t) => h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(t, 'reset') }, `desfazer ${t}`))) : null));
 
-  return [inUseLine(state.month), form, proposeCard, kpis, aiFinalCard(plan, ov), balance, notices, lines, review, adjust, attention, registerCard(plan, s), classes];
+  return [inUseLine(state.month), form, proposeCard, kpis, leftoverCard(plan, aporte), aiFinalCard(plan, ov), balance, notices, lines, review, adjust, attention, registerCard(plan, s), classes];
 }
 
 /** Versão final: o que a revisão da IA mudou na proposta, o que não deu para aplicar e por quê. */
+/** Sobrou muito dinheiro: diz por quê, em números, e mostra alternativas prontas para escolher. */
+function leftoverCard(plan, aporte) {
+  const left = plan.brlLeftover ?? plan.leftover ?? 0;
+  if (left < Math.max(50, aporte * 0.25)) return null;
+  const items = plan.excludedItems ?? [];
+  const n = (cats) => items.filter((x) => cats.includes(x.category)).length;
+  const reasons = [
+    [n(['ia']), 'a pesquisa da IA pediu "aguardar" ou discordou'],
+    [n(['casa']), 'o próprio relatório diz "aguardar"'],
+    [n(['teto']), 'estão acima do preço teto'],
+    [n(['concentracao', 'setor']), 'bateriam no limite por ativo ou por setor (a carteira ainda é pequena, então um FII já pesa muito)'],
+    [plan.intlShare < 1 ? items.filter((x) => x.category === 'orcamento' && /d[óo]lar/.test(x.detail)).length : 0, 'são internacionais, e o internacional já está acima do alvo'],
+  ].filter(([k]) => k > 0);
+  const alts = svc.planAlternatives(state.month, aporte, plan);
+  return card(`Por que sobraram ${brl(left)} de ${brl(aporte)}`, null,
+    h('p', { class: 'small' }, 'O app só compra o que passa em todas as regras ao mesmo tempo. Neste mês ficaram de fora:'),
+    h('ul', { class: 'small' }, reasons.map(([k, txt]) => h('li', {}, h('b', {}, `${k} ativo(s)`), ` porque ${txt}`))),
+    alts.length ? h('div', { class: 'stack', style: { gap: '8px', 'margin-top': '8px' } },
+      h('b', {}, 'Se quiser investir mais, escolha uma regra para afrouxar:'),
+      alts.map((a) => h('div', { class: 'row', style: { 'align-items': 'flex-start', gap: '10px', 'border-top': '1px solid var(--line, #ddd)', 'padding-top': '8px' } },
+        h('div', { class: 'stack', style: { gap: '2px', flex: '1' } },
+          h('span', { class: 'small' }, h('b', {}, a.label)),
+          h('span', { class: 'small' }, `Investe ${brl(a.invested)} (sobra ${brl(a.leftover)}): `, a.lines.map((l) => `${l.ticker} ${qtyFmt(l.qty)}`).join(', '))),
+        h('button', { class: 'btn small primary', type: 'button', onclick: () => { svc.updateSettings(a.patch); toast('Regra ajustada. Dá para voltar no formulário acima.'); render(); } }, 'Usar esta'))))
+      : h('p', { class: 'muted small' }, 'Nem afrouxando as regras dá para investir muito mais neste mês: guardar o dinheiro para o próximo aporte é uma escolha válida.'),
+    h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Deixar em caixa também é legítimo: a pesquisa deste mês está cautelosa com quase tudo. Se preferir, guarde no Tesouro Selic/CDB de liquidez diária e some ao aporte de janeiro.'));
+}
+
 function aiFinalCard(plan, ov) {
   const ai = ov.ai;
   if (!ai) return null;

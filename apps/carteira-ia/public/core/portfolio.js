@@ -249,6 +249,10 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     pending = reserve + intlShare;
     remitNow = pending > 0.01 && usdBrl > 0 && pending / usdBrl >= minRemit - 1e-9;
     perClass.set('internacional', usdCashBRL + (remitNow ? pending : 0));
+    if (intlShare < 1 && usdCashBRL < 1) {
+      const intlNow = totalBefore ? (intlItem.current + reserve) / totalBefore : 0;
+      warnings.push(`Internacional já está em ${(intlNow * 100).toFixed(0)}% da carteira, acima do alvo de ${(targets.internacional * 100).toFixed(0)}%: o aporte deste mês vai todo para ações e FIIs (nada para o exterior nem para a caixinha do dólar).`);
+    }
   } else {
     perClass = allocate(brl, classItems);
     if (usdCashBRL > 0) warnings.push(`Há US$ ${usdCash.toFixed(2).replace('.', ',')} na corretora no exterior, mas nenhum ativo internacional pode ser comprado este mês: o caixa fica parado lá.`);

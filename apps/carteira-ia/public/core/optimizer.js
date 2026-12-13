@@ -280,7 +280,7 @@ function explainOut(candidates, best, opts, classes, pools) {
     const sLim = effLimit(opts.sectorLimit, new Set([...cl.sectors.keys(), ...chosen.filter((o) => o.type === c.type).map((o) => o.sector), c.sector]).size, held(cl.sectors));
     const pct = (x) => `${Math.round(x * 100)}%`;
     let category; let detail;
-    if ((pools[c.pool] || 0) <= 0.01) { category = 'orcamento'; detail = c.pool === 'usd' ? 'sem dólar disponível para o internacional neste mês (a parte em reais foi para a caixinha)' : 'sem reais para esta classe neste mês'; }
+    if ((pools[c.pool] || 0) <= 0.01) { category = 'orcamento'; detail = c.pool === 'usd' ? 'sem dólar para o internacional neste mês (veja o motivo no topo)' : 'sem reais para esta classe neste mês'; }
     else if (wAfter > Math.max(lim, wBefore) + 1e-9) { category = 'concentracao'; detail = `${c.ticker} já é ${pct(wBefore)} da classe; mais uma compra passaria do limite de ${pct(lim)}`; }
     else if (!c.diversified && sAfter > Math.max(sLim, sBefore) + 1e-9) { category = 'setor'; detail = `setor ${c.sector} já é ${pct(sBefore)} da classe${sectorAdd ? ' (com as compras escolhidas)' : ''}; limite de ${pct(sLim)}`; }
     else if (unit > (pools[c.pool] || 0) - spent[c.pool] + 1e-6 && !(c.fractional && (pools[c.pool] || 0) - spent[c.pool] > 1)) { category = 'orcamento'; detail = (pools[c.pool] || 0) <= 0.01 ? (c.pool === 'usd' ? 'sem dólar disponível para o internacional neste mês' : 'sem reais para esta classe neste mês') : `uma cota custa R$ ${unit.toFixed(2).replace('.', ',')} e não sobrou orçamento`; }
