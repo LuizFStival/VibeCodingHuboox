@@ -352,3 +352,32 @@ details.fold > .card { margin-top: 10px; }
 
 
 .loosened-card { border: 1.5px solid #d9a23a; }
+
+
+/* Regras do aporte */
+.rules-body { display: grid; gap: 14px; }
+.rules-section { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: var(--surface-2, transparent); display: grid; gap: 10px; }
+.rules-section h3 { margin: 0; font-size: 15px; }
+.rules-hint { margin: -6px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--accent); }
+.chip.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.chip-sub { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.rule-fields { display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; }
+.rule-num { width: 100%; max-width: 140px; }
+.rule-fields .field > .rule-num { max-width: 140px; }
+.suffix { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 400; }
+.hint { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.hint.over { color: #d9a23a; }
+.toggle-grid { display: grid; gap: 8px 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.rule-toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 13.5px; }
+.rule-toggle-label { color: var(--text-2, inherit); }
+.rule-sub { display: grid; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
+input.switch { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--border); position: relative; cursor: pointer; margin: 1px 0 0; transition: background .15s; }
+input.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+input.switch:checked { background: var(--accent); }
+input.switch:checked::after { transform: translateX(14px); }
+input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rules-how > summary { color: var(--muted); }

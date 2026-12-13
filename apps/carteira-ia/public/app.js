@@ -966,36 +966,39 @@ function renderAporte() {
     ['Mais exterior', { acoes: 0.35, fiis: 0.25, internacional: 0.4 }],
   ].filter(Boolean);
   const same = (a, b) => TYPE_IDS.every((t) => Math.abs((a[t] ?? 0) - (b[t] ?? 0)) < 0.005);
-  const presetRow = h('div', { class: 'stack', style: { gap: '6px', 'margin-bottom': '12px' } },
-    h('span', { class: 'muted small' }, 'Alvo por classe — escolha um perfil ou digite os seus %:'),
-    h('div', { class: 'row' }, PRESETS.map(([label, tg]) => h('button', {
-      class: `btn small${same(s.targets, tg) ? ' primary' : ''}`, type: 'button',
-      title: TYPE_IDS.map((t) => `${ASSET_TYPES[t].short} ${Math.round(tg[t] * 100)}%`).join(' · '),
-      onclick: () => { svc.updateSettings({ targets: tg }); render(); },
-    }, `${label} · ${TYPE_IDS.map((t) => Math.round(tg[t] * 100)).join('/')}`))));
+  const upd = (patch) => { svc.updateSettings(patch); render(); };
+  const numInput = (value, onchange, attrs = {}) => h('input', { type: 'number', class: 'rule-num', value: String(value), onchange, ...attrs });
   const form = h('div', { class: 'rules-body' },
-    presetRow,
-    h('div', { class: 'form-grid' },
-      TYPE_IDS.map((t) => h('label', { class: 'field' }, `Alvo ${ASSET_TYPES[t].short} (%)`, h('input', { type: 'number', min: 0, max: 100, step: 5, value: String(Math.round((s.targets[t] ?? 0) * 100)), onchange: setTarget(t) }))),
-      h('label', { class: 'field' }, 'Dólar (R$)', h('input', { type: 'number', min: 0, step: 0.01, value: String(s.usdBrl), onchange: (e) => { svc.updateSettings({ usdBrl: Number(e.target.value) || 0 }); render(); } })),
-      h('label', { class: 'field', title: 'Dólares parados na conta de investimento no exterior (Nomad, Avenue…): compram internacional sem nova remessa' }, 'Dólar já na corretora (US$)', h('input', { id: 'usdCash', type: 'number', min: 0, step: 0.01, value: String(s.usdCash ?? 0), onchange: (e) => { svc.updateSettings({ usdCash: Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100) }); render(); } })),
-      h('label', { class: 'field', title: 'Reais que você já separou em meses anteriores para mandar ao exterior quando passar do envio mínimo' }, 'Caixinha do dólar (R$)', h('input', { id: 'dollarReserve', type: 'number', min: 0, step: 0.01, value: String(s.dollarReserve ?? 0), onchange: (e) => { svc.updateSettings({ dollarReserve: Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100) }); render(); } })),
-      h('label', { class: 'field', title: 'Valor mínimo para mandar dinheiro à conta de investimento no exterior (Nomad: US$ 50). 0 = envia todo mês' }, 'Envio mínimo p/ exterior (US$)', h('input', { id: 'minRemitUSD', type: 'number', min: 0, step: 1, value: String(s.minRemitUSD ?? 50), onchange: (e) => { svc.updateSettings({ minRemitUSD: Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100) }); render(); } }))),
-    h('p', { class: 'muted small', style: { 'margin-top': '6px' } }, `Internacional: o dólar que já está na corretora compra direto. A parte do internacional em reais junta na caixinha do dólar até passar de US$ ${num(s.minRemitUSD ?? 50)}; aí o app propõe enviar tudo de uma vez. Ações e FIIs usam só os reais.`),
-    Math.abs(sumTargets - 1) > 0.001 ? h('p', { class: 'muted small', style: { 'margin-top': '6px' } }, `Os alvos somam ${Math.round(sumTargets * 100)}% — são normalizados para 100%.`) : null,
-    h('div', { class: 'row', style: { 'margin-top': '12px' } },
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.respectAi, onchange: (e) => { svc.updateSettings({ respectAi: e.target.checked }); render(); } }), 'Não aportar onde a IA discorda'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.includeAguardar, onchange: (e) => { svc.updateSettings({ includeAguardar: e.target.checked }); render(); } }), 'Incluir ativos em AGUARDAR'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.fractionalIntl, onchange: (e) => { svc.updateSettings({ fractionalIntl: e.target.checked }); render(); } }), 'Internacional fracionado'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.preferOwned !== false, onchange: (e) => { svc.updateSettings({ preferOwned: e.target.checked }); render(); } }), 'Reforçar o que já tenho antes de abrir novos'),
-      h('label', { class: 'check' }, 'No máximo', h('input', { id: 'maxNew', type: 'number', min: 0, max: 10, step: 1, value: String(s.maxNew ?? 2), style: { width: '56px' }, onchange: (e) => { svc.updateSettings({ maxNew: Math.max(0, Math.round(Number(e.target.value) || 0)) }); render(); } }), 'ativos novos por aporte'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.respectAiWait !== false, onchange: (e) => { svc.updateSettings({ respectAiWait: e.target.checked }); render(); } }), 'Seguir o "aguardar" da pesquisa'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.respectCeiling !== false, onchange: (e) => { svc.updateSettings({ respectCeiling: e.target.checked }); render(); } }), 'Não comprar acima do preço teto'),
-      h('label', { class: 'check' }, 'No máximo', h('input', { id: 'maxOrders', type: 'number', min: 0, max: 30, step: 1, value: String(s.maxOrders ?? 5), style: { width: '64px' }, onchange: (e) => { svc.updateSettings({ maxOrders: Math.max(0, Math.round(Number(e.target.value) || 0)) }); render(); } }), 'ativos por aporte (0 = sem limite)'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.requireResearch !== false, onchange: (e) => { svc.updateSettings({ requireResearch: e.target.checked }); render(); } }), 'Só comprar o que tem pesquisa atual da IA')),
+    ruleSection('Divisão entre as classes', 'Quanto da carteira você quer em cada classe.',
+      chips(PRESETS.map(([label, tg]) => ({ label, sub: TYPE_IDS.map((t) => Math.round(tg[t] * 100)).join('/'), active: same(s.targets, tg), onclick: () => upd({ targets: tg }) }))),
+      h('div', { class: 'rule-fields' }, TYPE_IDS.map((t) => h('label', { class: 'field' }, ASSET_TYPES[t].short,
+        h('span', { class: 'suffix' }, numInput(Math.round((s.targets[t] ?? 0) * 100), setTarget(t), { min: 0, max: 100, step: 5 }), '%')))),
+      Math.abs(sumTargets - 1) > 0.001 ? h('p', { class: 'muted small' }, `Os alvos somam ${Math.round(sumTargets * 100)}%; o app ajusta para 100%.`) : null),
+    ruleSection('Dólar e exterior', `O dólar na corretora compra direto. O resto do internacional junta na caixinha até passar do envio mínimo (US$ ${num(s.minRemitUSD ?? 50)}).`,
+      h('div', { class: 'rule-fields' },
+        h('label', { class: 'field' }, 'Cotação (R$)', numInput(s.usdBrl, (e) => upd({ usdBrl: Number(e.target.value) || 0 }), { min: 0, step: 0.01 })),
+        h('label', { class: 'field' }, 'Já na corretora (US$)', numInput(s.usdCash ?? 0, (e) => upd({ usdCash: Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100) }), { id: 'usdCash', min: 0, step: 0.01 })),
+        h('label', { class: 'field' }, 'Caixinha do dólar (R$)', numInput(s.dollarReserve ?? 0, (e) => upd({ dollarReserve: Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100) }), { id: 'dollarReserve', min: 0, step: 0.01 })),
+        h('label', { class: 'field' }, 'Envio mínimo (US$)', numInput(s.minRemitUSD ?? 50, (e) => upd({ minRemitUSD: Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100) }), { id: 'minRemitUSD', min: 0, step: 1 })))),
+    ruleSection('O que pode entrar na compra', 'Filtros aplicados a cada ativo antes da conta.',
+      h('div', { class: 'toggle-grid' },
+        toggle(s.respectAi, 'Respeitar o "discorda" da IA', 'Não aporta onde a pesquisa discorda do relatório.', (v) => upd({ respectAi: v })),
+        toggle(s.respectAiWait !== false, 'Seguir o "aguardar" da IA', 'Use "Exceções por ativo" para liberar um só.', (v) => upd({ respectAiWait: v })),
+        toggle(s.respectCeiling !== false, 'Respeitar o preço teto', 'Não compra acima do teto do relatório.', (v) => upd({ respectCeiling: v })),
+        toggle(s.requireResearch !== false, 'Exigir pesquisa atual', 'Só compra o que a IA pesquisou neste mês.', (v) => upd({ requireResearch: v })),
+        toggle(s.includeAguardar, 'Incluir AGUARDAR do relatório', 'Normalmente desligado.', (v) => upd({ includeAguardar: v })),
+        toggle(s.fractionalIntl, 'Internacional fracionado', 'Compra frações de ações no exterior.', (v) => upd({ fractionalIntl: v }))),
+      aiWaitModeRow(s)),
+    ruleSection('Quantas compras por mês', null,
+      h('div', { class: 'rule-fields' },
+        h('label', { class: 'field' }, 'Ativos por aporte', numInput(s.maxOrders ?? 5, (e) => upd({ maxOrders: Math.max(0, Math.round(Number(e.target.value) || 0)) }), { id: 'maxOrders', min: 0, max: 30, step: 1 }), h('span', { class: 'hint' }, '0 = sem limite')),
+        h('label', { class: 'field' }, 'Ativos novos por aporte', numInput(s.maxNew ?? 2, (e) => upd({ maxNew: Math.max(0, Math.round(Number(e.target.value) || 0)) }), { id: 'maxNew', min: 0, max: 10, step: 1 }), h('span', { class: 'hint' }, '0 = só reforça'))),
+      toggle(s.preferOwned !== false, 'Reforçar o que já tenho antes de abrir novos', null, (v) => upd({ preferOwned: v })),
+      maxPositionsRow(s)),
     limitsRow(s),
-    h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, h('b', {}, 'O que está dentro dos ETFs também conta: '), `o DIVO11 é tratado (aproximadamente, pela composição do índice IDIV) como ≈ 10% Petrobras, 8% Banco do Brasil, 30% bancos, 22% energia elétrica e 12% petróleo. Por isso, comprar DIVO11 e PETR4 no mesmo mês soma no limite de Petróleo e gás. A composição muda; se quiser, confira a lâmina do fundo e me peça para atualizar.`),
-    h('p', { class: 'muted small', style: { 'margin-top': '10px' } }, 'Como é calculado: o app simula combinações de compras (dentro dos limites acima) e fica com a que deixa a CARTEIRA melhor: mais perto das metas por classe, com ativos de melhor qualidade e menos risco segundo a pesquisa, sem passar dos limites de concentração por ativo e por setor (ex.: PETR4 e PRIO3 contam juntas em "Petróleo e gás"). Se nenhuma compra melhorar a carteira, o dinheiro fica em caixa. Nada é vendido; ações e FIIs em cotas inteiras.'));
+    h('details', { class: 'fold rules-how' }, h('summary', {}, h('span', { class: 'small' }, 'Como o app calcula')),
+      h('p', { class: 'muted small' }, 'Ele simula combinações de compras dentro dos limites e fica com a que deixa a carteira mais perto das metas, com ativos de nota maior e menos risco. Se nenhuma compra melhora a carteira, o dinheiro fica em caixa. Nada é vendido; ações e FIIs em cotas inteiras.'),
+      h('p', { class: 'muted small' }, 'O que está dentro dos ETFs também conta: o DIVO11 é tratado como ≈ 10% Petrobras, 8% Banco do Brasil, 30% bancos, 22% energia elétrica e 12% petróleo (aproximação do índice IDIV). Por isso DIVO11 e PETR4 no mesmo mês somam no limite de petróleo.')));
 
   // O plano só aparece depois de "Propor aporte"; se os parâmetros mudarem, pede para propor de novo.
   const paramsKey = JSON.stringify([state.month, aporte, s.targets, s.usdBrl, s.respectAi, s.respectAiWait, s.includeAguardar, s.fractionalIntl, s.respectCeiling, s.maxOrders, s.preferOwned, s.maxNew, s.usdCash, s.dollarReserve, s.minRemitUSD, s.limits, s.requireResearch, s.limitMargin, s.aiWaitMode, s.maxPositions, svc.holdings().map((x) => [x.ticker, x.qty]), svc.planOverrides(state.month)]);
@@ -1344,43 +1347,59 @@ function currentConcentration() {
   out.setor = sectors.sort((a, b) => b.w - a.w)[0];
   return out;
 }
+/** Blocos visuais das regras. */
+function ruleSection(title, hint, ...body) {
+  return h('section', { class: 'rules-section' }, h('h3', {}, title), hint ? h('p', { class: 'muted small rules-hint' }, hint) : null, ...body);
+}
+function chips(items) {
+  return h('div', { class: 'chips' }, items.map((c) => h('button', { type: 'button', class: `chip${c.active ? ' active' : ''}`, 'aria-pressed': String(Boolean(c.active)), onclick: c.onclick },
+    h('span', {}, c.label), c.sub ? h('span', { class: 'chip-sub' }, c.sub) : null)));
+}
+function toggle(checked, label, hint, onchange) {
+  return h('label', { class: 'rule-toggle' },
+    h('input', { type: 'checkbox', class: 'switch', checked: Boolean(checked), onchange: (e) => onchange(e.target.checked) }),
+    h('span', { class: 'stack', style: { gap: '1px' } }, h('span', { class: 'rule-toggle-label' }, label), hint ? h('span', { class: 'hint' }, hint) : null));
+}
+function aiWaitModeRow(s) {
+  if (s.respectAiWait === false) return null;
+  const mode = s.aiWaitMode ?? 'equilibrado';
+  return h('div', { class: 'rule-sub' }, h('span', { class: 'small' }, 'Quando a IA pede "aguardar" e o relatório diz COMPRAR:'),
+    chips([
+      { label: 'Equilibrado', sub: 'libera se bom, barato e dividendo sustentável', active: mode === 'equilibrado', onclick: () => { svc.updateSettings({ aiWaitMode: 'equilibrado' }); render(); } },
+      { label: 'Estrito', sub: 'nunca compra', active: mode === 'estrito', onclick: () => { svc.updateSettings({ aiWaitMode: 'estrito' }); render(); } },
+    ]));
+}
+function maxPositionsRow(s) {
+  const mp = { acoes: 8, fiis: 8, internacional: 5, ...(s.maxPositions ?? {}) };
+  return h('div', { class: 'rule-sub' }, h('span', { class: 'small' }, 'Máximo de posições por classe (com a classe cheia, só reforça; 0 = sem limite)'),
+    h('div', { class: 'rule-fields' }, TYPE_IDS.map((t) => {
+      const held = state.month ? svc.compare(state.month).rows.filter((x) => x.type === t && x.value > 0).length : 0;
+      return h('label', { class: 'field' }, ASSET_TYPES[t].short,
+        h('input', { type: 'number', class: 'rule-num', min: 0, max: 30, step: 1, value: String(mp[t]),
+          onchange: (e) => { svc.updateSettings({ maxPositions: { ...mp, [t]: Math.max(0, Math.round(Number(e.target.value) || 0)) } }); render(); } }),
+        h('span', { class: 'hint' }, `você tem ${held}`));
+    })));
+}
 /** Limites de diversificação: perfis prontos + campos com o que você tem hoje ao lado. */
 function limitsRow(s) {
   const L = { acoes: 0.15, fiis: 0.12, internacional: 0.2, etfAmplo: 0.4, setor: 0.2, ...(s.limits ?? {}) };
   const now = state.month ? currentConcentration() : {};
   const same = (a, b) => Object.keys(b).every((k) => Math.abs((a[k] ?? 0) - b[k]) < 0.001);
-  const field = (key, label, example) => h('label', { class: 'field' }, label,
-    h('span', { class: 'row', style: { gap: '6px', 'align-items': 'center' } },
-      h('input', { type: 'number', min: 1, max: 100, step: 1, value: String(Math.round(L[key] * 100)), style: { width: '70px' },
+  const field = (key, label) => {
+    const over = now[key] && now[key].w > L[key] + 0.001;
+    return h('label', { class: 'field' }, label,
+      h('span', { class: 'suffix' }, h('input', { type: 'number', class: 'rule-num', min: 1, max: 100, step: 1, value: String(Math.round(L[key] * 100)),
         onchange: (e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 0)) / 100; svc.updateSettings({ limits: { ...L, [key]: v } }); render(); } }), '%'),
-    h('span', { class: 'muted small' }, now[key] ? `hoje: ${now[key].t} ${pct(now[key].w, 0)}${now[key].w > L[key] + 0.001 ? ' (acima: não recebe mais)' : ''}` : example));
-  return h('div', { style: { 'margin-top': '14px', 'padding-top': '12px', 'border-top': '1px solid var(--border)' } },
-    h('b', {}, 'Diversificação: o máximo que um único ativo ou setor pode pesar dentro da classe'),
-    h('div', { class: 'row', style: { margin: '8px 0' } }, LIMIT_PRESETS.map(([label, v]) => h('button', {
-      class: `btn small${same(L, v) ? ' primary' : ''}`, type: 'button', onclick: () => { svc.updateSettings({ limits: { ...v } }); render(); },
-    }, `${label} · ${Math.round(v.acoes * 100)}/${Math.round(v.fiis * 100)}/${Math.round(v.setor * 100)}`))),
-    h('div', { class: 'form-grid', style: { 'align-items': 'start' } },
-      field('acoes', 'Por ação', 'ex.: PETR4 dentro das ações'),
-      field('fiis', 'Por FII', 'ex.: HGLG11 dentro dos FIIs'),
-      field('internacional', 'Por ativo internacional', 'ex.: STAG dentro do internacional'),
-      field('etfAmplo', 'Por ETF amplo', 'DIVO11, VOO, EEM: já são uma cesta de ações'),
-      field('setor', 'Por setor', 'soma do mesmo setor (petróleo, bancos, papel…)')),
-    h('div', { style: { 'margin-top': '12px' } }, h('b', {}, 'Quantas posições no máximo por classe'),
-      h('p', { class: 'muted small', style: { margin: '2px 0 6px' } }, 'Com a classe cheia, o aporte só reforça o que você já tem (nada de ativo novo). 0 = sem limite.'),
-      h('div', { class: 'row' }, TYPE_IDS.map((t) => {
-        const mp = { acoes: 8, fiis: 8, internacional: 5, ...(s.maxPositions ?? {}) };
-        const held = state.month ? svc.compare(state.month).rows.filter((x) => x.type === t && x.value > 0).length : 0;
-        return h('label', { class: 'check' }, `${ASSET_TYPES[t].short}:`, h('input', { type: 'number', min: 0, max: 30, step: 1, value: String(mp[t]), style: { width: '56px' },
-          onchange: (e) => { svc.updateSettings({ maxPositions: { ...mp, [t]: Math.max(0, Math.round(Number(e.target.value) || 0)) } }); render(); } }), h('span', { class: 'muted small' }, `(tem ${held})`));
-      }))),
-    h('div', { style: { 'margin-top': '12px' } }, h('b', {}, 'Quando a IA pede "aguardar" mas o relatório diz COMPRAR'),
-      h('div', { class: 'row', style: { 'margin-top': '6px' } }, [['equilibrado', 'Equilibrado (recomendado)', 'compra aos poucos se a IA não discordou e o ativo é bom e barato: qualidade ≥ 7, risco não alto, dividendo sustentável e ≥ 10% abaixo do teto'], ['estrito', 'Estrito', 'nunca compra']].map(([k, label, tip]) => h('button', {
-        class: `btn small${(s.aiWaitMode ?? 'equilibrado') === k ? ' primary' : ''}`, type: 'button', title: tip, onclick: () => { svc.updateSettings({ aiWaitMode: k }); render(); },
-      }, label))),
-      h('p', { class: 'muted small', style: { 'margin-top': '4px' } }, (s.aiWaitMode ?? 'equilibrado') === 'equilibrado' ? 'Libera a compra gradual só quando a IA não discordou e o ativo tem qualidade ≥ 7, risco não alto, dividendo confirmado como sustentável e preço ≥ 10% abaixo do teto. "Discorda" continua bloqueando sempre.' : 'Qualquer "aguardar" ou "manter" da IA tira o ativo da compra.')),
-    h('label', { class: 'check', style: { 'margin-top': '8px' } }, 'Folga: comprar até', h('input', { id: 'limitMargin', type: 'number', min: 0, max: 5, step: 0.5, value: String(Math.round((s.limitMargin ?? 0.01) * 1000) / 10), style: { width: '60px' },
-      onchange: (e) => { svc.updateSettings({ limitMargin: Math.min(5, Math.max(0, Number(e.target.value) || 0)) / 100 }); render(); } }), 'ponto(s) abaixo de cada limite (espaço para a cotação subir depois da compra)'),
-    h('p', { class: 'muted small', style: { 'margin-top': '6px' } }, 'Como escolher: 100 ÷ limite ≈ quantos ativos a classe precisa ter, no mínimo, para caber tudo (15% → 7 ações; 12% → 8 FIIs). Limite menor espalha mais o risco; maior deixa concentrar nos melhores. Quem já passou do limite não é vendido: só para de receber aporte até o peso cair.'));
+      now[key] ? h('span', { class: `hint${over ? ' over' : ''}` }, `hoje ${now[key].t} ${pct(now[key].w, 0)}${over ? ' · acima' : ''}`) : null);
+  };
+  return ruleSection('Diversificação', 'O máximo que um ativo ou setor pode pesar dentro da classe. Quem passou do limite não é vendido, só para de receber.',
+    chips(LIMIT_PRESETS.map(([label, v]) => ({ label, sub: `${Math.round(v.acoes * 100)}/${Math.round(v.fiis * 100)}/${Math.round(v.setor * 100)}`, active: same(L, v), onclick: () => { svc.updateSettings({ limits: { ...v } }); render(); } }))),
+    h('div', { class: 'rule-fields' },
+      field('acoes', 'Por ação'), field('fiis', 'Por FII'), field('internacional', 'Por ativo internacional'), field('etfAmplo', 'Por ETF amplo'), field('setor', 'Por setor')),
+    h('label', { class: 'field', style: { 'max-width': '260px' } }, 'Folga abaixo do limite',
+      h('span', { class: 'suffix' }, h('input', { id: 'limitMargin', type: 'number', class: 'rule-num', min: 0, max: 5, step: 0.5, value: String(Math.round((s.limitMargin ?? 0.01) * 1000) / 10),
+        onchange: (e) => { svc.updateSettings({ limitMargin: Math.min(5, Math.max(0, Number(e.target.value) || 0)) / 100 }); render(); } }), 'pontos'),
+      h('span', { class: 'hint' }, 'espaço para a cotação subir depois da compra')));
 }
 
 /**
