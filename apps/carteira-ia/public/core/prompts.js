@@ -119,6 +119,7 @@ export function analysisPrompt(report, assets, today) {
     `Pesquise na web informações ATUAIS de cada ativo: ${FOCUS[report.type]}`,
     'Para cada ativo, diga se concorda com a recomendação do relatório e por quê. Seja objetivo, use números e cite datas.',
     'Regra: quando o relatório diz AGUARDAR (ou o preço está acima do preço teto), não recomende COMPRAR — use AGUARDAR e explique o que precisa mudar para virar compra.',
+    'Contexto do investidor: pessoa física em fase de acumulação, horizonte de 10+ anos, aportes mensais pequenos (centenas de reais) e graduais. Calibre o veredito para ESSE uso, não para um trade: use AGUARDAR só com motivo concreto (preço acima ou a menos de 5% do teto, piora real de resultado, risco de corte de dividendo, alavancagem crescente). Cautela genérica ("cenário incerto", "juros altos") não é motivo para AGUARDAR. MANTER = não reforçar quem já tem; use só quando houver motivo para não aumentar a posição.',
     'Responda SOMENTE com um JSON válido, sem texto fora dele, neste formato:',
     JSON.stringify({
       visaoGeral: 'parágrafo curto sobre o cenário atual para esta classe de ativos',
@@ -156,6 +157,7 @@ export function manualAnalysisPrompt(report, assets, today) {
     `PESQUISE NA WEB dados atuais de CADA ativo: ${FOCUS[report.type]}`,
     'Para cada ativo diga se concorda com a recomendação do relatório e por quê, com números e datas.',
     'Regra: quando o relatório diz AGUARDAR (ou o preço está acima do preço teto), não recomende COMPRAR — use AGUARDAR e explique o que precisa mudar (preço, resultado) para virar compra.',
+    'Contexto do investidor: pessoa física em fase de acumulação, horizonte de 10+ anos, aportes mensais pequenos (centenas de reais) e graduais. Calibre o veredito para ESSE uso, não para um trade: use AGUARDAR só com motivo concreto (preço acima ou a menos de 5% do teto, piora real de resultado, risco de corte de dividendo, alavancagem crescente). Cautela genérica ("cenário incerto", "juros altos") não é motivo para AGUARDAR. MANTER = não reforçar quem já tem; use só quando houver motivo para não aumentar a posição.',
     'Avalie a QUALIDADE (0 a 10) e se o dividendo é sustentável (coberto pelo resultado recorrente, sem depender de reservas, vendas de imóveis ou ganhos não recorrentes). DY alto sem recorrência não é ponto positivo.',
     'Informe a data dos dados (dataDados) e não trate cotações antigas como atuais.',
     'Seja breve para caber tudo: no máximo 3 fundamentos, 2 notícias e 2 riscos por ativo.',
@@ -344,7 +346,7 @@ export function planSummaryText(plan, { month } = {}) {
   if (plan.reservedBefore > 0.5) out.push(`Inclui ${brl2(plan.reservedBefore)} já separados para o internacional (dólar na corretora/caixinha do dólar).`);
   for (const c of plan.classes) out.push(`- ${c.label}: ${pctTxt(c.pctBefore)} → ${pctTxt(c.pctAfter)} (alvo ${pctTxt(c.target, 0)}); hoje ${brl2(c.before)}, recebe ${brl2(c.added)}.`);
   out.push('', '2) COMO O APP CHEGOU NESSA PROPOSTA');
-  out.push(`Simulou ${plan.combosTried ?? '—'} combinações e escolheu a que deixa a carteira mais perto das metas por classe, com ativos de melhor qualidade/menor risco segundo a pesquisa, sem passar dos limites de concentração: por ativo — ação ${pctTxt(L.acoes ?? 0.15, 0)}, FII ${pctTxt(L.fiis ?? 0.12, 0)}, internacional ${pctTxt(L.internacional ?? 0.2, 0)}, ETF amplo ${pctTxt(L.etfAmplo ?? 0.4, 0)}; por setor ${pctTxt(L.setor ?? 0.2, 0)} (ativos do mesmo setor somam juntos). Nunca compra AGUARDAR da casa, acima do teto ou onde a pesquisa da IA discorda/pede para aguardar.`);
+  out.push(`Simulou ${plan.combosTried ?? '—'} combinações e escolheu a que deixa a carteira mais perto das metas por classe, com ativos de melhor qualidade/menor risco segundo a pesquisa, sem passar dos limites de concentração: por ativo — ação ${pctTxt(L.acoes ?? 0.15, 0)}, FII ${pctTxt(L.fiis ?? 0.12, 0)}, internacional ${pctTxt(L.internacional ?? 0.2, 0)}, ETF amplo ${pctTxt(L.etfAmplo ?? 0.4, 0)}; por setor ${pctTxt(L.setor ?? 0.2, 0)} (ativos do mesmo setor somam juntos). Nunca compra AGUARDAR do relatório, acima do teto ou onde a pesquisa da IA discorda.Quando a IA só pede aguardar, ${plan.released ? 'o modo equilibrado libera compra gradual se o ativo tem qualidade ≥ 7, risco não alto, dividendo sustentável e ≥ 10% abaixo do teto' : 'não compra'}. Máximo de posições por classe: ${plan.maxPositions ? Object.entries(plan.maxPositions).map(([k, v]) => `${k} ${v || 'sem limite'}`).join(', ') : '—'} (classe cheia só reforça o que já existe).`);
   for (const w of plan.warnings ?? []) out.push(`- ${w}`);
   if (plan.onlyOwned) out.push(`- Só reforçando o que o investidor já tem: ${plan.onlyOwned.buys.map((b) => `${b.ticker} ${b.qty}`).join(', ') || 'nada caberia'} (${brl2(plan.onlyOwned.invested)}, sobrando ${brl2(plan.onlyOwned.leftover)}).`);
   if (plan.excludedItems?.length) {

@@ -1037,3 +1037,30 @@ test('sobrou muito dinheiro: alternativas afrouxando uma regra por vez, sem muda
   for (const a of alts) assert.ok(a.invested > (base.brlInvested ?? base.invested));
   assert.ok(alts.some((a) => a.id === 'limits' || a.id === 'both'), JSON.stringify(alts.map((a) => a.id)));
 });
+
+test('modo equilibrado libera "aguardar" da IA só para ativo bom e barato; estrito nunca libera', async () => {
+  const { aiWaitReleased } = await import('../public/core/portfolio.js');
+  const a = { ceiling: 12, rec: 'COMPRAR' };
+  const good = { aiRec: 'AGUARDAR', verdict: 'PARCIAL', quality: 8, riskLevel: 'medio', dividendQuality: 'incerta' };
+  assert.equal(aiWaitReleased(a, good, 10, { aiWaitMode: 'equilibrado' }), true);
+  assert.equal(aiWaitReleased(a, good, 10, { aiWaitMode: 'estrito' }), false);
+  assert.equal(aiWaitReleased(a, { ...good, verdict: 'DISCORDA' }, 10, {}), false, 'discorda sempre bloqueia');
+  assert.equal(aiWaitReleased(a, { ...good, riskLevel: 'alto' }, 10, {}), false);
+  assert.equal(aiWaitReleased(a, { ...good, quality: 6 }, 10, {}), false);
+  assert.equal(aiWaitReleased(a, { ...good, dividendQuality: 'insustentavel' }, 10, {}), false);
+  assert.equal(aiWaitReleased(a, good, 11.5, {}), false, 'menos de 10% abaixo do teto');
+});
+
+test('máximo de posições por classe: classe cheia não abre ativo novo, só reforça', () => {
+  const svc = createService(createStore(memoryStorage()));
+  svc.importReportJson({ ...fixture('acoes.json'), type: 'acoes', month: '2026-10' });
+  svc.updateSettings({ targets: { acoes: 1, fiis: 0, internacional: 0 }, requireResearch: false, limits: { acoes: 1, setor: 1, etfAmplo: 1 }, maxNew: 5 });
+  svc.importHoldingsText('AAAA3 10 10\nBBBB3 10 10');
+  svc.updateSettings({ maxPositions: { acoes: 2, fiis: 8, internacional: 5 } });
+  const full = svc.plan('2026-10', 1000);
+  assert.ok(full.lines.every((l) => ['AAAA3', 'BBBB3'].includes(l.ticker)), full.lines.map((l) => l.ticker).join(','));
+  assert.ok(full.excludedItems.some((x) => x.category === 'posicoes'));
+  svc.updateSettings({ maxPositions: { acoes: 0, fiis: 8, internacional: 5 } });
+  const free = svc.plan('2026-10', 1000);
+  assert.ok(!free.excludedItems.some((x) => x.category === 'posicoes'));
+});

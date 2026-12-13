@@ -969,7 +969,7 @@ function renderAporte() {
     h('p', { class: 'muted small', style: { 'margin-top': '10px' } }, 'Como é calculado: o app simula combinações de compras (dentro dos limites acima) e fica com a que deixa a CARTEIRA melhor: mais perto das metas por classe, com ativos de melhor qualidade e menos risco segundo a pesquisa, sem passar dos limites de concentração por ativo e por setor (ex.: PETR4 e PRIO3 contam juntas em "Petróleo e gás"). Se nenhuma compra melhorar a carteira, o dinheiro fica em caixa. Nada é vendido; ações e FIIs em cotas inteiras.'));
 
   // O plano só aparece depois de "Propor aporte"; se os parâmetros mudarem, pede para propor de novo.
-  const paramsKey = JSON.stringify([state.month, aporte, s.targets, s.usdBrl, s.respectAi, s.respectAiWait, s.includeAguardar, s.fractionalIntl, s.respectCeiling, s.maxOrders, s.preferOwned, s.maxNew, s.usdCash, s.dollarReserve, s.minRemitUSD, s.limits, s.requireResearch, s.limitMargin, svc.holdings().map((x) => [x.ticker, x.qty]), svc.planOverrides(state.month)]);
+  const paramsKey = JSON.stringify([state.month, aporte, s.targets, s.usdBrl, s.respectAi, s.respectAiWait, s.includeAguardar, s.fractionalIntl, s.respectCeiling, s.maxOrders, s.preferOwned, s.maxNew, s.usdCash, s.dollarReserve, s.minRemitUSD, s.limits, s.requireResearch, s.limitMargin, s.aiWaitMode, s.maxPositions, svc.holdings().map((x) => [x.ticker, x.qty]), svc.planOverrides(state.month)]);
   if (state.keepProposal) { state.proposedKey = paramsKey; state.keepProposal = false; }
   const proposed = state.proposedKey === paramsKey;
   const proposeBtn = h('button', { class: 'btn primary', type: 'button', style: { 'font-size': '16px', 'min-height': '44px' }, onclick: () => { state.proposedKey = paramsKey; render(); document.getElementById('plano')?.scrollIntoView({ behavior: 'smooth' }); } },
@@ -1077,6 +1077,7 @@ function leftoverCard(plan, aporte) {
     [n(['ia']), 'a pesquisa da IA pediu "aguardar" ou discordou'],
     [n(['casa']), 'o próprio relatório diz "aguardar"'],
     [n(['teto']), 'estão acima do preço teto'],
+    [n(['posicoes']), 'seriam posições novas numa classe que já está cheia'],
     [n(['concentracao', 'setor']), 'bateriam no limite por ativo ou por setor (a carteira ainda é pequena, então um FII já pesa muito)'],
     [plan.intlShare < 1 ? items.filter((x) => x.category === 'orcamento' && /d[óo]lar/.test(x.detail)).length : 0, 'são internacionais, e o internacional já está acima do alvo'],
   ].filter(([k]) => k > 0);
@@ -1121,7 +1122,7 @@ function aiFinalCard(plan, ov) {
 const EXCLUDED_LABEL = {
   concentracao: 'Concentração no ativo', setor: 'Concentração no setor', teto: 'Preço acima do teto', casa: 'O relatório recomenda aguardar',
   ia: 'A pesquisa da IA não recomenda comprar', dados: 'Faltam dados atuais (revise a pesquisa)', novas: 'Limite de posições novas',
-  ordens: 'Limite de compras', orcamento: 'Orçamento', atratividade: 'Baixa atratividade', 'menor-ganho': 'Outras compras foram melhores',
+  ordens: 'Limite de compras', posicoes: 'Classe já tem posições demais (só reforça)', orcamento: 'Orçamento', atratividade: 'Baixa atratividade', 'menor-ganho': 'Outras compras foram melhores',
 };
 /** Quem ficou de fora, agrupado pelo motivo (expansível, para a tela não ficar poluída). */
 function excludedDetails(items) {
@@ -1173,7 +1174,8 @@ function onlyOwnedNote(plan) {
 
 const LIMIT_PRESETS = [
   ['Mais diversificado', { acoes: 0.10, fiis: 0.10, internacional: 0.15, etfAmplo: 0.30, setor: 0.15 }],
-  ['Equilibrado (padrão)', { acoes: 0.15, fiis: 0.12, internacional: 0.20, etfAmplo: 0.40, setor: 0.20 }],
+  ['Equilibrado', { acoes: 0.15, fiis: 0.12, internacional: 0.20, etfAmplo: 0.40, setor: 0.20 }],
+  ['Recomendado p/ carteira em construção', { acoes: 0.18, fiis: 0.18, internacional: 0.35, etfAmplo: 0.45, setor: 0.25 }],
   ['Mais concentrado', { acoes: 0.20, fiis: 0.15, internacional: 0.25, etfAmplo: 0.50, setor: 0.30 }],
 ];
 /** Quanto pesa hoje o maior ativo de cada tipo e o maior setor de cada classe (para comparar com o limite). */
@@ -1219,6 +1221,19 @@ function limitsRow(s) {
       field('internacional', 'Por ativo internacional', 'ex.: STAG dentro do internacional'),
       field('etfAmplo', 'Por ETF amplo', 'DIVO11, VOO, EEM: já são uma cesta de ações'),
       field('setor', 'Por setor', 'soma do mesmo setor (petróleo, bancos, papel…)')),
+    h('div', { style: { 'margin-top': '12px' } }, h('b', {}, 'Quantas posições no máximo por classe'),
+      h('p', { class: 'muted small', style: { margin: '2px 0 6px' } }, 'Com a classe cheia, o aporte só reforça o que você já tem (nada de ativo novo). 0 = sem limite.'),
+      h('div', { class: 'row' }, TYPE_IDS.map((t) => {
+        const mp = { acoes: 8, fiis: 8, internacional: 5, ...(s.maxPositions ?? {}) };
+        const held = state.month ? svc.compare(state.month).rows.filter((x) => x.type === t && x.value > 0).length : 0;
+        return h('label', { class: 'check' }, `${ASSET_TYPES[t].short}:`, h('input', { type: 'number', min: 0, max: 30, step: 1, value: String(mp[t]), style: { width: '56px' },
+          onchange: (e) => { svc.updateSettings({ maxPositions: { ...mp, [t]: Math.max(0, Math.round(Number(e.target.value) || 0)) } }); render(); } }), h('span', { class: 'muted small' }, `(tem ${held})`));
+      }))),
+    h('div', { style: { 'margin-top': '12px' } }, h('b', {}, 'Quando a IA pede "aguardar" mas o relatório diz COMPRAR'),
+      h('div', { class: 'row', style: { 'margin-top': '6px' } }, [['equilibrado', 'Equilibrado (recomendado)', 'compra aos poucos se a IA não discordou e o ativo é bom e barato: qualidade ≥ 7, risco não alto, dividendo sustentável e ≥ 10% abaixo do teto'], ['estrito', 'Estrito', 'nunca compra']].map(([k, label, tip]) => h('button', {
+        class: `btn small${(s.aiWaitMode ?? 'equilibrado') === k ? ' primary' : ''}`, type: 'button', title: tip, onclick: () => { svc.updateSettings({ aiWaitMode: k }); render(); },
+      }, label))),
+      h('p', { class: 'muted small', style: { 'margin-top': '4px' } }, (s.aiWaitMode ?? 'equilibrado') === 'equilibrado' ? 'Libera a compra gradual só quando a IA não discordou e o ativo tem qualidade ≥ 7, risco não alto, dividendo não insustentável e preço ≥ 10% abaixo do teto. "Discorda" continua bloqueando sempre.' : 'Qualquer "aguardar" ou "manter" da IA tira o ativo da compra.')),
     h('label', { class: 'check', style: { 'margin-top': '8px' } }, 'Folga: comprar até', h('input', { id: 'limitMargin', type: 'number', min: 0, max: 5, step: 0.5, value: String(Math.round((s.limitMargin ?? 0.01) * 1000) / 10), style: { width: '60px' },
       onchange: (e) => { svc.updateSettings({ limitMargin: Math.min(5, Math.max(0, Number(e.target.value) || 0)) / 100 }); render(); } }), 'ponto(s) abaixo de cada limite (espaço para a cotação subir depois da compra)'),
     h('p', { class: 'muted small', style: { 'margin-top': '6px' } }, 'Como escolher: 100 ÷ limite ≈ quantos ativos a classe precisa ter, no mínimo, para caber tudo (15% → 7 ações; 12% → 8 FIIs). Limite menor espalha mais o risco; maior deixa concentrar nos melhores. Quem já passou do limite não é vendido: só para de receber aporte até o peso cair.'));

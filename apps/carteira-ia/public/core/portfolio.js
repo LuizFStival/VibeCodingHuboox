@@ -27,6 +27,14 @@ export const DEFAULT_SETTINGS = {
   respectCeiling: true, // não compra acima do preço teto/justo do relatório
   maxOrders: 5,         // concentra o aporte nos N ativos mais abaixo do peso (0 = sem limite)
   respectAiWait: true,  // "aguardar" da pesquisa (com web) também tira o ativo da compra
+  // Como tratar o "aguardar/manter" da IA quando o relatório diz COMPRAR:
+  //   'estrito'     → sempre fica de fora;
+  //   'equilibrado' → libera só se a IA não discordou e o ativo é bom e barato: qualidade ≥ 7,
+  //                   risco não alto, dividendo não insustentável e ≥ 10% abaixo do teto.
+  aiWaitMode: 'equilibrado',
+  // Máximo de posições por classe: com a classe cheia, o aporte só reforça o que já existe.
+  // Evita a carteira "colecionadora" de ativos pequenos demais para fazer diferença.
+  maxPositions: { acoes: 8, fiis: 8, internacional: 5 },
   preferOwned: true,    // dentro do segmento, reforça o que você já tem antes de abrir posição nova
   maxNew: 2,            // no máximo N posições novas por aporte
   aporteAmount: 500,    // valor padrão do aporte do mês (editável, fica salvo)
@@ -164,6 +172,14 @@ export function allocate(amount, items) {
   return out;
 }
 
+/** Modo equilibrado: o "aguardar" da IA vira compra gradual quando o ativo é bom e barato. */
+export function aiWaitReleased(a, an, price, settings = {}) {
+  if ((settings.aiWaitMode ?? DEFAULT_SETTINGS.aiWaitMode) !== 'equilibrado') return false;
+  if (!an || an.verdict === 'DISCORDA') return false;
+  const up = a.ceiling && price ? a.ceiling / price - 1 : null;
+  return Number(an.quality) >= 7 && an.riskLevel !== 'alto' && an.dividendQuality !== 'insustentavel' && up !== null && up >= 0.10;
+}
+
 export function planAporte({ amount, holdings, reports, analyses = {}, settings = DEFAULT_SETTINGS }) {
   const cmp = comparePortfolio({ holdings, reports, analyses, settings });
   const universe = buildUniverse(reports, analyses);
@@ -189,6 +205,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
   const include = new Set(settings.include ?? []); // você mandou incluir (ex.: sugestão da IA)
   const exclude = new Set(settings.exclude ?? []); // você tirou da proposta
   const queue = [];
+  const released = []; // a IA pediu aguardar, mas o modo equilibrado liberou (bom e barato)
   const isEligible = (a) => {
     if (exclude.has(a.ticker)) { excluded.user.push(a.ticker); return false; }
     if (include.has(a.ticker) && a.rec !== 'VENDER') {
@@ -218,6 +235,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     if (settings.respectCeiling !== false && a.ceiling && price > a.ceiling) { excluded.ceiling.push(a.ticker); return false; }
     // A casa diz comprar, mas a pesquisa (com web) diz aguardar/manter: fica em atenção, sem compra.
     if (settings.respectAiWait !== false && an && an.searched !== false && (an.aiRec === 'AGUARDAR' || an.aiRec === 'MANTER')) {
+      if (aiWaitReleased(a, an, price, settings)) { released.push({ ticker: a.ticker, why: an.summary }); return true; }
       excluded.aiWait.push({ ticker: a.ticker, why: an.summary }); return false;
     }
     // PARCIAL não quer dizer "comprar": sem recomendação clara da IA, fica em atenção.
@@ -285,11 +303,16 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     optClasses[c.type] = { invested: c.value, reserved: isIntl ? usdCashBRL + reserve + intlShare : 0, fixed: isIntl, target: targets[c.type], assets, sectors };
   }
   const candidates = [];
+  const maxPos = { ...DEFAULT_SETTINGS.maxPositions, ...(settings.maxPositions ?? {}) };
+  const positionsFull = [];
   for (const ci of classItems) {
     const weights = classWeights(ci.report);
     const fx = fxFor(ci.key, settings);
+    const held = cmp.rows.filter((r) => r.type === ci.key && r.value > 0).length;
+    const cap = Number(maxPos[ci.key]) || 0; // 0 = sem limite
     for (const a of ci.eligible) {
       const own = holdings.find((h) => h.ticker === a.ticker);
+      if (!own && cap && held >= cap && !include.has(a.ticker)) { positionsFull.push({ ticker: a.ticker, held, cap, type: ci.key }); continue; }
       const price = priceOf(a.ticker, universe, own, settings.prices);
       const an = analyses[a.ticker];
       const sc = scoreAsset(a, an);
@@ -412,6 +435,8 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
   // Quem ficou de fora pelos filtros vai, com o motivo, na lista agrupada (excludedItems), sem repetir aqui.
   if (excluded.aiNoWeb.length) warnings.push(`A IA discorda de ${excluded.aiNoWeb.join(', ')}, mas sem pesquisa na web; não bloqueei. Confirme com a análise por copiar e colar.`);
   if (excluded.noPrice.length) warnings.push(`Sem preço para calcular: ${excluded.noPrice.join(', ')}.`);
+  const relBought = released.filter((x) => bought.some((l) => l.ticker === x.ticker)).map((x) => x.ticker);
+  if (relBought.length) warnings.push(`${relBought.join(', ')}: a IA pediu "aguardar/manter", mas o modo equilibrado liberou uma compra gradual (não discordou, qualidade ≥ 7, risco não alto e ≥ 10% abaixo do teto). Se preferir seguir a IA à risca, mude para "Estrito".`);
   return {
     amount, invested, leftover: Math.max(0, amount - invested), totalBefore, totalAfter,
     brlAmount: brl, brlForBR, brlInvested: brSpent, brlLeftover,
@@ -424,12 +449,14 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
       ...excluded.ai.map((x) => ({ ticker: x.ticker, category: 'ia', detail: `a IA discorda${x.why ? `: ${short(x.why)}` : ''}` })),
       ...excluded.aiWait.map((x) => ({ ticker: x.ticker, category: 'ia', detail: `a IA pede para aguardar${x.why ? `: ${short(x.why)}` : ''}` })),
       ...excluded.noData.map((x) => ({ ticker: x.ticker, category: 'dados', detail: x.why })),
+      ...positionsFull.map((x) => ({ ticker: x.ticker, category: 'posicoes', detail: `${ASSET_TYPES[x.type].short} já tem ${x.held} posições (máximo ${x.cap}): este mês só reforça o que você já tem` })),
       ...excluded.noPrice.map((t) => ({ ticker: t, category: 'dados', detail: 'sem preço' })),
     ],
     combosTried: opt.tried, limits: lim, limitMargin: margin, onlyOwned,
     investedBefore: cmp.total, reservedBefore: usdCashBRL + reserve,
     attention: excluded.aiWait.map((x) => x.ticker),
     attentionItems: excluded.aiWait,
+    released, maxPositions: maxPos,
     queue, userExcluded: excluded.user, included: [...include],
     lines: bought, classes, warnings,
     sellAlerts: cmp.alerts.filter((a) => a.kind === 'vender'),

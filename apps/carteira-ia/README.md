@@ -33,10 +33,11 @@ O código fica num repositório público, mas **nenhum valor seu vai para o cód
 
 A proposta olha a **carteira resultante**, não só a nota de cada ativo (`core/optimizer.js`):
 
-1. **Filtros (nunca compra):** a casa diz AGUARDAR; preço acima do teto; a pesquisa da IA (com web) discorda, pede para aguardar ou não dá recomendação clara; sem pesquisa atual (opção ligada por padrão).
+1. **Filtros (nunca compra):** o relatório diz AGUARDAR; preço acima do teto; a pesquisa da IA (com web) discorda; sem pesquisa atual (opção ligada por padrão). Quando a IA só pede "aguardar/manter": no modo **equilibrado** (padrão) a compra gradual é liberada se o ativo tem qualidade ≥ 7, risco não alto, dividendo não insustentável e preço ≥ 10% abaixo do teto; no modo **estrito** nunca compra.
 2. **Nota de qualidade (0–100, `core/ranking.js`):** recomendação da casa, parecer da IA (pesa mais com web e confiança alta), riscos encontrados na pesquisa (lucro em queda, dívida, inadimplência, corte de dividendo, distribuição acima do resultado, evento societário, risco estatal) e notícias. DY só conta se o dividendo parecer sustentável. A margem até o teto vale no máximo +6.
 3. **Setores padronizados (`core/sectors.js`):** "Petróleo e Gás" e "Petrolífero" viram o mesmo setor; ETFs amplos (VOO, EEM, DIVO11) contam como diversificados.
-4. **Limites de concentração (configuráveis, % da classe):** ação 15%, FII 12%, internacional 20%, ETF amplo 40%, setor 20%. Ativo ou setor já acima é mantido, mas não recebe aporte que aumente o peso. Nada é vendido.
+4. **Limites de concentração (configuráveis, % da classe):** padrão ação 15%, FII 12%, internacional 20%, ETF amplo 40%, setor 20%; para carteira em construção (até uns R$ 20–30 mil) o perfil recomendado é 18/18/35/45/25. Ativo ou setor já acima é mantido, mas não recebe aporte que aumente o peso. Nada é vendido.
+   **Máximo de posições por classe** (padrão ações 8, FIIs 8, internacional 5): com a classe cheia, o aporte só reforça o que já existe.
 5. **Busca:** simula combinações de até N compras (com no máximo N posições novas) e compra cota a cota onde a carteira mais melhora: metas por classe, qualidade, peso recomendado pela casa e folga nos limites. Pode sobrar dinheiro se nenhuma compra melhorar a carteira. Mesmos dados → mesmo resultado.
 6. **Internacional:** o dólar já na corretora compra direto; a parte em reais junta na caixinha do dólar até passar do envio mínimo.
 
