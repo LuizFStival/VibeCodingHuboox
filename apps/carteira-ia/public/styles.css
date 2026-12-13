@@ -350,15 +350,5 @@ details.fold > .card { margin-top: 10px; }
 .op-col textarea { width: 100%; }
 .crit-table td { vertical-align: top; }
 
-/* Nível de seleção (Rígido / Equilibrado / Livre) */
-.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 720px) { .mode-grid { grid-template-columns: 1fr; } }
-.mode-tile { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px; border-radius: 10px;
-  border: 1.5px solid var(--border); background: var(--surface-2, var(--surface)); color: inherit; font: inherit; cursor: pointer; }
-.mode-tile:hover { border-color: var(--accent); }
-.mode-tile.active { border-color: var(--accent); background: var(--accent-soft); cursor: default; }
-.mode-name { font-weight: 700; font-size: 15px; display: flex; gap: 8px; align-items: center; }
-.mode-badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
-.mode-tip { font-size: 12.5px; opacity: .8; }
-.mode-total { font-weight: 700; margin-top: auto; }
-.mode-lines { font-size: 12.5px; }
+
+.loosened-card { border: 1.5px solid #d9a23a; }

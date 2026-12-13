@@ -1124,40 +1124,28 @@ function renderAporte() {
     setTimeout(() => inp.focus(), 0);
     return [dollarCard(state.month), ask, rules, inUseLine(state.month)];
   }
-  return [dollarCard(state.month), hero, modeCard(plan, s, aporte), leftoverCard(plan, aporte), aiFinalCard(plan, ov), lines, attention, healthCard(plan, s), notices, balanceDetails, review, adjust, registerCard(plan, s), rules, inUseLine(state.month)];
+  return [dollarCard(state.month), hero, loosenedCard(s), leftoverCard(plan, aporte), aiFinalCard(plan, ov), lines, attention, healthCard(plan, s), notices, balanceDetails, review, adjust, registerCard(plan, s), rules, inUseLine(state.month)];
 }
 
-/** Limites padrão (perfil "Recomendado p/ carteira em construção"). */
-const DEFAULT_LIMITS = { acoes: 0.18, fiis: 0.18, internacional: 0.35, etfAmplo: 0.45, setor: 0.25 };
-/** Nível de seleção visível: quão rígido o app é com o "aguardar/manter" da pesquisa da IA. */
-const SELECTION_MODES = [
-  { id: 'estrito', label: 'Rígido', tip: 'Só compra o que a pesquisa da IA aprovou. Qualquer "aguardar" ou "manter" fica de fora.', patch: { respectAiWait: true, aiWaitMode: 'estrito' } },
-  { id: 'equilibrado', label: 'Equilibrado', tip: 'Libera um "aguardar/manter" só se o ativo for bom e barato e o dividendo estiver confirmado como sustentável. (padrão)', patch: { respectAiWait: true, aiWaitMode: 'equilibrado' } },
-  { id: 'livre', label: 'Livre', tip: 'Compra também onde a IA pediu "aguardar/manter" e o relatório diz COMPRAR. Só "discorda" bloqueia.', patch: { respectAiWait: false } },
-];
-const modeOf = (s) => (s.respectAiWait === false ? 'livre' : (s.aiWaitMode ?? 'equilibrado') === 'estrito' ? 'estrito' : 'equilibrado');
-/** Card visível no topo do aporte: escolhe o nível e mostra o que cada um compraria neste mês. */
-function modeCard(plan, s, aporte) {
-  const cur = modeOf(s);
-  const limits = { ...DEFAULT_LIMITS, ...(s.limits ?? {}) };
-  const loose = Object.keys(DEFAULT_LIMITS).some((k) => limits[k] > DEFAULT_LIMITS[k] + 0.001);
-  const tiles = SELECTION_MODES.map((m) => {
-    const p = m.id === cur ? plan : svc.planWith(state.month, aporte, m.patch);
-    const inv = p.brlInvested ?? p.invested ?? 0;
-    const active = m.id === cur;
-    return h('button', { type: 'button', class: `mode-tile${active ? ' active' : ''}`, 'aria-pressed': String(active), title: m.tip,
-      onclick: () => { if (!active) { svc.updateSettings(m.patch); toast(`Seleção: ${m.label}.`); render(); } } },
-      h('span', { class: 'mode-name' }, m.label, active ? h('span', { class: 'mode-badge' }, 'em uso') : null),
-      h('span', { class: 'mode-tip' }, m.tip),
-      h('span', { class: 'mode-total' }, `Investe ${brl(inv)}`),
-      h('span', { class: 'mode-lines' }, p.lines.length ? p.lines.map((l) => `${l.ticker} ${qtyFmt(l.qty)}`).join(' · ') : 'nada passa nas regras'));
-  });
-  return h('div', { class: 'card mode-card' },
-    h('div', { class: 'card-head' }, h('h2', {}, 'Quão rígido o app está'), h('span', { class: 'muted small' }, 'toque para trocar; dá para voltar quando quiser')),
-    h('div', { class: 'mode-grid' }, tiles),
-    loose ? h('div', { class: 'notice', style: { 'margin-top': '10px' } },
-      h('span', { class: 'small' }, `Os limites de concentração estão afrouxados (por ação ${Math.round(limits.acoes * 100)}%, por FII ${Math.round(limits.fiis * 100)}%, por setor ${Math.round(limits.setor * 100)}%). `),
-      h('button', { class: 'btn small', type: 'button', onclick: () => { svc.updateSettings({ limits: { ...DEFAULT_LIMITS } }); toast('Limites voltaram ao padrão.'); render(); } }, 'Voltar aos limites padrão')) : null);
+/** Regra afrouxada pelo "Usar esta": fica visível no topo, com o caminho de volta. */
+function loosenedCard(s) {
+  const b = s.looseBackup;
+  const waitOff = s.respectAiWait === false;
+  if (!b && !waitOff) return null;
+  const pc = (v) => `${Math.round((v ?? 0) * 100)}%`;
+  const L = s.limits ?? {};
+  const items = [];
+  if (waitOff && (b ? b.respectAiWait !== false : true)) items.push('Comprando também onde a IA só pediu "aguardar" e o relatório diz COMPRAR');
+  if (b && JSON.stringify(b.limits ?? null) !== JSON.stringify(s.limits ?? null)) items.push(`Limites trocados: por ação ${pc(L.acoes)}, por FII ${pc(L.fiis)}, por setor ${pc(L.setor)}${b.limits ? ` (antes ${pc(b.limits.acoes)}, ${pc(b.limits.fiis)}, ${pc(b.limits.setor)})` : ''}`);
+  if (!items.length) return null;
+  const back = () => {
+    svc.updateSettings(b ? { respectAiWait: b.respectAiWait ?? true, limits: b.limits, looseBackup: null } : { respectAiWait: true });
+    toast('Regras de antes de volta.'); render();
+  };
+  return h('div', { class: 'card loosened-card' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'Regra afrouxada em uso'), h('button', { class: 'btn small primary', type: 'button', onclick: back }, 'Voltar às regras de antes')),
+    h('ul', { class: 'small' }, items.map((t) => h('li', {}, t))),
+    h('p', { class: 'muted small' }, 'Você escolheu isso em "Se quiser investir mais, escolha uma regra para afrouxar". Vale para os próximos meses também, até você voltar.'));
 }
 
 /** Saúde da carteira: por classe, peso × alvo, maior ativo e maior setor × limite, posições × máximo. */
@@ -1226,7 +1214,7 @@ function leftoverCard(plan, aporte) {
         h('div', { class: 'stack', style: { gap: '2px', flex: '1' } },
           h('span', { class: 'small' }, h('b', {}, a.label)),
           h('span', { class: 'small' }, `Investe ${brl(a.invested)} (sobra ${brl(a.leftover)}): `, a.lines.map((l) => `${l.ticker} ${qtyFmt(l.qty)}`).join(', '))),
-        h('button', { class: 'btn small primary', type: 'button', onclick: () => { svc.updateSettings(a.patch); toast('Regra ajustada. Para voltar, use "Quão rígido o app está" no topo.'); render(); } }, 'Usar esta'))))
+        h('button', { class: 'btn small primary', type: 'button', onclick: () => { const cur = svc.settings(); svc.updateSettings({ ...a.patch, looseBackup: cur.looseBackup ?? { respectAiWait: cur.respectAiWait !== false, limits: cur.limits ?? null } }); toast('Regra afrouxada. Para voltar, use "Voltar às regras de antes" no topo.'); render(); } }, 'Usar esta'))))
       : h('p', { class: 'muted small' }, 'Nem afrouxando as regras dá para investir muito mais neste mês: guardar o dinheiro para o próximo aporte é uma escolha válida.'),
     h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Deixar em caixa também é legítimo: a pesquisa deste mês está cautelosa com quase tudo. Se preferir, guarde no Tesouro Selic/CDB de liquidez diária e some ao aporte de janeiro.'));
 }
