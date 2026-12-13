@@ -1068,9 +1068,15 @@ function renderAporte() {
 
   const review = planReviewCard(plan, aporte);
 
-  const attention = plan.attentionItems?.length ? card(`Em atenção: não comprei agora (${plan.attentionItems.length})`, h('span', { class: 'muted small' }, 'o relatório recomenda compra, mas a pesquisa pede para aguardar'),
-    h('ul', { class: 'alert-list' }, plan.attentionItems.map((x) => h('li', { class: 'preco' }, h('div', { class: 'row' }, h('b', {}, x.ticker), h('span', { class: 'spacer' }), h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(x.ticker, 'include') }, '+ incluir mesmo assim')), x.why ? h('div', { class: 'muted small' }, x.why.slice(0, 220) + (x.why.length > 220 ? '…' : '')) : null))),
-    h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Eles voltam para a compra quando a pesquisa do mês disser comprar. Para incluir mesmo assim, desmarque "Seguir o aguardar da pesquisa".')) : null;
+  const allowList = svc.planOverrides(state.month).allow ?? [];
+  const attention = plan.attentionItems?.length || allowList.length ? card('Exceções por ativo', h('span', { class: 'muted small' }, 'o relatório manda comprar, mas a pesquisa da IA pede aguardar/manter'),
+    h('p', { class: 'muted small' }, 'Libere só o ativo em que você confia. Os outros continuam bloqueados, e o liberado ainda passa pelos limites, pelo teto e pelo "discorda" da IA.'),
+    plan.attentionItems?.length ? h('ul', { class: 'alert-list' }, plan.attentionItems.map((x) => h('li', { class: 'preco' }, h('div', { class: 'row' }, h('b', {}, x.ticker), h('span', { class: 'spacer' }),
+      h('button', { class: 'btn small primary', type: 'button', title: 'Libera só este ativo do aguardar da IA, neste mês', onclick: () => adjustPlan(x.ticker, 'allow') }, 'Liberar exceção')),
+      x.why ? h('div', { class: 'muted small' }, x.why.slice(0, 220) + (x.why.length > 220 ? '…' : '')) : null))) : null,
+    allowList.length ? h('div', { class: 'row', style: { 'margin-top': '8px' } }, h('span', { class: 'small' }, h('b', {}, 'Liberados por você:')),
+      allowList.map((t) => h('button', { class: 'btn small', type: 'button', title: 'Volta a seguir a IA neste ativo', onclick: () => adjustPlan(t, 'disallow') },
+        `${t}${plan.lines.some((l) => l.ticker === t) ? ' (comprado)' : ' (não coube nas regras)'} · desfazer`))) : null) : null;
 
   // Ajustar a proposta à mão (ex.: aplicar "trocar X por Y" sugerido pela IA).
   const ov = svc.planOverrides(state.month);
@@ -1097,12 +1103,12 @@ function renderAporte() {
     h('div', { class: 'hero-grid' }, amountInput, kpis));
   // Antes de propor, pergunta quanto vai aportar neste mês (a proposta só aparece depois).
   state.asked ??= {};
-  if (!state.asked[state.month]) {
+  if (!state.asked[state.month] && !s.aporteAsked?.[state.month]) {
     const inp = h('input', { id: 'aporteAsk', class: 'input-money', type: 'number', min: 0, step: 0.01, inputmode: 'decimal', placeholder: aporte > 0 ? `último: ${num(aporte)}` : 'ex.: 500', 'aria-describedby': 'aporteAskHint' });
     const go = () => {
       const v = Math.round((Number(inp.value || aporte) || 0) * 100) / 100;
       if (!(v > 0)) { toast('Informe quanto vai aportar.', true); inp.focus(); return; }
-      svc.updateSettings({ aporteAmount: v });
+      svc.updateSettings({ aporteAmount: v, aporteAsked: { ...(s.aporteAsked ?? {}), [state.month]: true } });
       state.asked[state.month] = true;
       render();
       document.getElementById('plano')?.scrollIntoView({ behavior: 'smooth' });
@@ -1118,7 +1124,7 @@ function renderAporte() {
     setTimeout(() => inp.focus(), 0);
     return [dollarCard(state.month), ask, rules, inUseLine(state.month)];
   }
-  return [dollarCard(state.month), hero, modeCard(plan, s, aporte), leftoverCard(plan, aporte), aiFinalCard(plan, ov), lines, healthCard(plan, s), notices, balanceDetails, review, adjust, registerCard(plan, s), rules, inUseLine(state.month)];
+  return [dollarCard(state.month), hero, modeCard(plan, s, aporte), leftoverCard(plan, aporte), aiFinalCard(plan, ov), lines, attention, healthCard(plan, s), notices, balanceDetails, review, adjust, registerCard(plan, s), rules, inUseLine(state.month)];
 }
 
 /** Limites padrão (perfil "Recomendado p/ carteira em construção"). */

@@ -214,6 +214,10 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
   const frozenBack = holdings.filter((h) => h.frozen && universe.has(h.ticker)).map((h) => h.ticker);
   const include = new Set(settings.include ?? []); // você mandou incluir (ex.: sugestão da IA)
   const exclude = new Set(settings.exclude ?? []); // você tirou da proposta
+  // Exceção individual: você liberou ESTE ativo do "aguardar/manter" da IA. Os demais filtros
+  // (discorda, teto, limites, posições) continuam valendo; o motor decide se compra.
+  const allowWait = new Set(settings.allowWait ?? []);
+  const allowedUsed = [];
   const queue = [];
   const released = []; // a IA pediu aguardar, mas o modo equilibrado liberou (bom e barato)
   const isEligible = (a) => {
@@ -244,6 +248,9 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     }
     if (settings.respectCeiling !== false && a.ceiling && price > a.ceiling) { excluded.ceiling.push(a.ticker); return false; }
     // A casa diz comprar, mas a pesquisa (com web) diz aguardar/manter: fica em atenção, sem compra.
+    const waitBlocked = settings.respectAiWait !== false && an && an.searched !== false
+      && (an.aiRec === 'AGUARDAR' || an.aiRec === 'MANTER' || (an.verdict === 'PARCIAL' && !an.aiRec));
+    if (waitBlocked && allowWait.has(a.ticker)) { allowedUsed.push(a.ticker); return true; }
     if (settings.respectAiWait !== false && an && an.searched !== false && (an.aiRec === 'AGUARDAR' || an.aiRec === 'MANTER')) {
       if (aiWaitReleased(a, an, price, settings)) { released.push({ ticker: a.ticker, why: an.summary }); return true; }
       excluded.aiWait.push({ ticker: a.ticker, why: an.summary }); return false;
@@ -471,6 +478,8 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
   // Quem ficou de fora pelos filtros vai, com o motivo, na lista agrupada (excludedItems), sem repetir aqui.
   if (excluded.aiNoWeb.length) warnings.push(`A IA discorda de ${excluded.aiNoWeb.join(', ')}, mas sem pesquisa na web; não bloqueei. Confirme com a análise por copiar e colar.`);
   if (excluded.noPrice.length) warnings.push(`Sem preço para calcular: ${excluded.noPrice.join(', ')}.`);
+  const allowBought = allowedUsed.filter((t) => bought.some((l) => l.ticker === t));
+  if (allowBought.length) warnings.push(`${allowBought.join(', ')}: a IA pediu "aguardar/manter", mas você liberou como exceção individual. Os limites e o teto continuaram valendo.`);
   const relBought = released.filter((x) => bought.some((l) => l.ticker === x.ticker)).map((x) => x.ticker);
   if (relBought.length) warnings.push(`${relBought.join(', ')}: a IA pediu "aguardar/manter", mas o modo equilibrado liberou uma compra gradual (não discordou, qualidade ≥ 7, risco não alto e ≥ 10% abaixo do teto). Se preferir seguir a IA à risca, mude para "Estrito".`);
   return {
@@ -493,7 +502,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     investedBefore: cmp.total, reservedBefore: usdCashBRL + reserve,
     attention: excluded.aiWait.map((x) => x.ticker),
     attentionItems: excluded.aiWait,
-    released, maxPositions: maxPos,
+    released, allowedWait: [...allowWait], maxPositions: maxPos,
     queue, userExcluded: excluded.user, included: [...include],
     lines: bought, classes, warnings,
     sellAlerts: cmp.alerts.filter((a) => a.kind === 'vender'),

@@ -536,6 +536,20 @@ test('"aguardar" da pesquisa tira da compra e vai para atenção; aguardar da ca
   assert.ok(!off.lines.some((l) => l.ticker === 'CCCC3'), 'aguardar da casa nunca entra, mesmo com a IA dizendo comprar');
 });
 
+test('exceção individual: libera só o ativo escolhido do aguardar da IA', () => {
+  const r = [normalizeReport({ assets: [
+    { ticker: 'AAAA3', allocationPct: 40, price: 10, ceilingPrice: 13, recommendation: 'COMPRAR' },
+    { ticker: 'BBBB3', allocationPct: 30, price: 10, ceilingPrice: 13, recommendation: 'COMPRAR' },
+    { ticker: 'EEEE3', allocationPct: 30, price: 10, ceilingPrice: 13, recommendation: 'COMPRAR' },
+  ] }, { type: 'acoes', month: '2026-10' })];
+  const an = { BBBB3: { verdict: 'PARCIAL', aiRec: 'AGUARDAR', searched: true }, EEEE3: { verdict: 'PARCIAL', aiRec: 'MANTER', searched: true } };
+  const st = { targets: { acoes: 1, fiis: 0, internacional: 0 }, usdBrl: 5, respectAi: true, maxOrders: 0, bySegment: false, maxNew: -1, aiWaitMode: 'estrito', allowWait: ['BBBB3'] };
+  const plan = planAporte({ amount: 1000, holdings: [], reports: r, analyses: an, settings: st });
+  assert.ok(plan.lines.some((l) => l.ticker === 'BBBB3'), 'o liberado entra');
+  assert.ok(!plan.lines.some((l) => l.ticker === 'EEEE3'), 'os outros continuam bloqueados');
+  assert.deepEqual(plan.attention, ['EEEE3']);
+});
+
 test('aporte: limite de novas posições, reforço do que já tem e incluir/tirar', () => {
   const r = [normalizeReport({ assets: [
     { ticker: 'LOGA11', segment: 'Logístico', allocationPct: 20, price: 100, ceilingPrice: 120, recommendation: 'COMPRAR' },

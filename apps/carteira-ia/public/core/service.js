@@ -442,7 +442,7 @@ export function createService(store) {
       const include = [...new Set([...(ov.include ?? []), ...(ai.include ?? [])])].filter((t) => !exclude.includes(t));
       const s = d().settings;
       return planAporte({ amount, holdings: d().holdings, reports: reportsFor(month), analyses: analysesFor(month),
-        settings: { ...s, include, exclude, prices: ov.prices ?? {}, limits: { ...(s.limits ?? {}), ...(ai.limits ?? {}) }, maxNew: ai.maxNew ?? s.maxNew } });
+        settings: { ...s, include, exclude, allowWait: ov.allow ?? [], prices: ov.prices ?? {}, limits: { ...(s.limits ?? {}), ...(ai.limits ?? {}) }, maxNew: ai.maxNew ?? s.maxNew } });
     },
     /** Simula a proposta com algumas configurações trocadas, sem gravar nada. */
     planWith(month, amount, patch) {
@@ -485,6 +485,13 @@ export function createService(store) {
       store.update((data) => {
         const all = { ...(data.settings.planOverrides ?? {}) };
         const ov = { ...(all[month] ?? {}), include: [...(all[month]?.include ?? [])], exclude: [...(all[month]?.exclude ?? [])] };
+        if (action === 'allow' || action === 'disallow') {
+          const allow = (all[month]?.allow ?? []).filter((t) => t !== ticker);
+          if (action === 'allow') allow.push(ticker);
+          all[month] = { ...ov, allow };
+          data.settings = { ...data.settings, planOverrides: all };
+          return;
+        }
         const drop = (k) => { ov[k] = ov[k].filter((t) => t !== ticker); };
         if (action === 'exclude') { drop('include'); ov.exclude.push(ticker); }
         else if (action === 'include') { drop('exclude'); ov.include.push(ticker); }
