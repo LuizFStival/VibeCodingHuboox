@@ -58,6 +58,10 @@ export function optimizeBuys({ candidates, classes, pools, totalBefore, opts }) 
     perClass -= 1;
   }
   const forced = pool.filter((c) => c.forced);
+  // Parte de um ativo/setor que vem de dentro dos ETFs amplos (já tidos + comprados em `amounts`).
+  const viaEtf = (cl, type, kind, key, amounts) => (cl.ind?.[kind]?.get(key) || 0)
+    + pool.reduce((s2, o) => (o.type === type && o.lt ? s2 + (amounts.get(o.ticker) || 0) * (o.lt[kind]?.[key] || 0) : s2), 0);
+  const none = new Map();
   // Metas comparadas só entre as classes que podem receber dinheiro neste mês (ex.: sem dólar
   // disponível, o internacional fica de fora da conta), na proporção dos alvos.
   const active = new Set(pool.filter((c) => (pools[c.pool] || 0) > 0.01).map((c) => c.type));
@@ -98,8 +102,8 @@ export function optimizeBuys({ candidates, classes, pools, totalBefore, opts }) 
       if (!x) continue;
       const cl = classes[c.type];
       const clAfter = cl.invested + (classAdd[c.type] || 0);
-      const wBefore = cl.invested ? c.current / cl.invested : 0;
-      const wAfter = (c.current + x) / (clAfter || 1);
+      const wBefore = cl.invested ? (c.current + viaEtf(cl, c.type, 'assets', c.ticker, none)) / cl.invested : 0;
+      const wAfter = (c.current + x + viaEtf(cl, c.type, 'assets', c.ticker, amounts)) / (clAfter || 1);
       f += W.quality * c.q * (x / budget);
       // Peso da casa e folga nos limites só fazem sentido numa classe já formada (3+ posições);
       // numa classe começando, a primeira cota é sempre "100% da classe".
@@ -118,7 +122,7 @@ export function optimizeBuys({ candidates, classes, pools, totalBefore, opts }) 
       if (cand?.diversified) continue;
       const cl = classes[t];
       if (held(cl.sectors) < 3) continue;
-      const share = ((cl.sectors.get(sector) || 0) + add) / ((cl.invested + (classAdd[t] || 0)) || 1);
+      const share = ((cl.sectors.get(sector) || 0) + add + viaEtf(cl, t, 'sectors', sector, amounts)) / ((cl.invested + (classAdd[t] || 0)) || 1);
       const lim = effLimit(opts.sectorLimit, sectorsAfter(cl.sectors, pool, amounts, t), held(cl.sectors));
       f -= W.softConc * Math.max(0, share - 0.8 * lim) ** 2;
     }
@@ -147,13 +151,25 @@ export function optimizeBuys({ candidates, classes, pools, totalBefore, opts }) 
     if (held(cl.assets) < 3) return true;
     const den = cl.invested + classAdd + chunk;
     const next = new Map(amounts); next.set(c.ticker, (amounts.get(c.ticker) || 0) + chunk);
-    const wBefore = cl.invested ? c.current / cl.invested : 0;
-    const wAfter = (c.current + (amounts.get(c.ticker) || 0) + chunk) / den;
+    const wBefore = cl.invested ? (c.current + viaEtf(cl, c.type, 'assets', c.ticker, none)) / cl.invested : 0;
+    const wAfter = (c.current + (amounts.get(c.ticker) || 0) + chunk + viaEtf(cl, c.type, 'assets', c.ticker, next)) / den;
     if (wAfter > Math.max(effLimit(c.limit, countAfter(cl.assets, pool, next, c.type), held(cl.assets)), wBefore) + 1e-9) return false;
-    if (!c.diversified) {
-      const sBefore = cl.invested ? (cl.sectors.get(c.sector) || 0) / cl.invested : 0;
-      const sAfter = ((cl.sectors.get(c.sector) || 0) + sectorAdd + chunk) / den;
-      if (sAfter > Math.max(effLimit(opts.sectorLimit, sectorsAfter(cl.sectors, pool, next, c.type), held(cl.sectors)), sBefore) + 1e-9) return false;
+    const secLim = effLimit(opts.sectorLimit, sectorsAfter(cl.sectors, pool, next, c.type), held(cl.sectors));
+    const secOk = (sector, direct) => {
+      const sBefore = cl.invested ? ((cl.sectors.get(sector) || 0) + viaEtf(cl, c.type, 'sectors', sector, none)) / cl.invested : 0;
+      const sAfter = ((cl.sectors.get(sector) || 0) + direct + viaEtf(cl, c.type, 'sectors', sector, next)) / den;
+      return sAfter <= Math.max(secLim, sBefore) + 1e-9;
+    };
+    if (!c.diversified && !secOk(c.sector, sectorAdd + chunk)) return false;
+    // ETF amplo: o que ele tem dentro não pode estourar o limite de um setor ou de um ativo da classe.
+    if (c.lt) {
+      const directIn = (sector) => pool.reduce((s2, o) => (o.type === c.type && !o.diversified && o.sector === sector ? s2 + (next.get(o.ticker) || 0) : s2), 0);
+      for (const sector of Object.keys(c.lt.sectors ?? {})) if (!secOk(sector, directIn(sector))) return false;
+      for (const t of Object.keys(c.lt.assets ?? {})) {
+        const before = cl.invested ? ((cl.assets.get(t) || 0) + viaEtf(cl, c.type, 'assets', t, none)) / cl.invested : 0;
+        const after = ((cl.assets.get(t) || 0) + (next.get(t) || 0) + viaEtf(cl, c.type, 'assets', t, next)) / den;
+        if (after > Math.max(c.ltAssetLimit ?? 1, before) + 1e-9) return false;
+      }
     }
     return true;
   };
@@ -272,17 +288,21 @@ function explainOut(candidates, best, opts, classes, pools) {
     const unit = c.fractional ? Math.min(c.unitBRL, 20) : c.unitBRL;
     const den = cl.invested + classAdd + unit;
     const nAssets = [...cl.assets.values()].filter((v) => v > 0).length + chosen.filter((o) => o.type === c.type && !o.owned).length + (c.owned ? 0 : 1);
-    const wBefore = cl.invested ? c.current / cl.invested : 0;
-    const wAfter = (c.current + unit) / den;
+    const via = (kind, key, withBuys) => (cl.ind?.[kind]?.get(key) || 0) + (withBuys ? chosen.reduce((s2, o) => (o.type === c.type && o.lt ? s2 + (amounts.get(o.ticker) || 0) * (o.lt[kind]?.[key] || 0) : s2), 0) : 0);
+    const viaA = via('assets', c.ticker, true); const viaS = c.diversified ? 0 : via('sectors', c.sector, true);
+    const etfs = [...new Set([...(cl.ind?.etfs ?? []), ...candidates.filter((o) => o.type === c.type && o.lt && (amounts.get(o.ticker) || 0) > 0).map((o) => o.ticker)])];
+    const viaNote = (x) => (x > 0.5 && etfs.length ? ` (contando o que ${etfs.join(', ')} tem dentro)` : '');
+    const wBefore = cl.invested ? (c.current + via('assets', c.ticker, false)) / cl.invested : 0;
+    const wAfter = (c.current + unit + viaA) / den;
     const lim = effLimit(c.limit, nAssets, held(cl.assets));
-    const sBefore = cl.invested ? (cl.sectors.get(c.sector) || 0) / cl.invested : 0;
-    const sAfter = ((cl.sectors.get(c.sector) || 0) + sectorAdd + unit) / den;
+    const sBefore = cl.invested ? ((cl.sectors.get(c.sector) || 0) + (c.diversified ? 0 : via('sectors', c.sector, false))) / cl.invested : 0;
+    const sAfter = ((cl.sectors.get(c.sector) || 0) + sectorAdd + unit + viaS) / den;
     const sLim = effLimit(opts.sectorLimit, new Set([...cl.sectors.keys(), ...chosen.filter((o) => o.type === c.type).map((o) => o.sector), c.sector]).size, held(cl.sectors));
     const pct = (x) => `${Math.round(x * 100)}%`;
     let category; let detail;
     if ((pools[c.pool] || 0) <= 0.01) { category = 'orcamento'; detail = c.pool === 'usd' ? 'sem dólar para o internacional neste mês (veja o motivo no topo)' : 'sem reais para esta classe neste mês'; }
-    else if (wAfter > Math.max(lim, wBefore) + 1e-9) { category = 'concentracao'; detail = `${c.ticker} já é ${pct(wBefore)} da classe; mais uma compra passaria do limite de ${pct(lim)}`; }
-    else if (!c.diversified && sAfter > Math.max(sLim, sBefore) + 1e-9) { category = 'setor'; detail = `setor ${c.sector} já é ${pct(sBefore)} da classe${sectorAdd ? ' (com as compras escolhidas)' : ''}; limite de ${pct(sLim)}`; }
+    else if (wAfter > Math.max(lim, wBefore) + 1e-9) { category = 'concentracao'; detail = `${c.ticker} já é ${pct(wBefore)} da classe${viaNote(viaA)}; mais uma compra passaria do limite de ${pct(lim)}`; }
+    else if (!c.diversified && sAfter > Math.max(sLim, sBefore) + 1e-9) { category = 'setor'; detail = `setor ${c.sector} já é ${pct(sBefore)} da classe${sectorAdd ? ' (com as compras escolhidas)' : ''}${viaNote(viaS)}; limite de ${pct(sLim)}`; }
     else if (unit > (pools[c.pool] || 0) - spent[c.pool] + 1e-6 && !(c.fractional && (pools[c.pool] || 0) - spent[c.pool] > 1)) { category = 'orcamento'; detail = (pools[c.pool] || 0) <= 0.01 ? (c.pool === 'usd' ? 'sem dólar disponível para o internacional neste mês' : 'sem reais para esta classe neste mês') : `uma cota custa R$ ${unit.toFixed(2).replace('.', ',')} e não sobrou orçamento`; }
     else if (!c.owned && nNew >= opts.maxNew) { category = 'novas'; detail = `limite de ${opts.maxNew} posição(ões) nova(s) por aporte`; }
     else if (chosen.length >= opts.maxOrders) { category = 'ordens'; detail = `limite de ${opts.maxOrders} compras por aporte`; }

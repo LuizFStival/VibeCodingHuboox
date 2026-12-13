@@ -1131,3 +1131,19 @@ test('opiniões das IAs: consenso, divergência e crivo dos dados do mês', asyn
   const two = critiqueAiOpinions([{ source: 'GPT', adj: adj({ tirar: ['AAAA11'] }) }, { source: 'Claude', adj: adj({}) }], ctx);
   assert.deepEqual(two.exclude, []);
 });
+
+test('o que o DIVO11 tem dentro conta no limite de setor (DIVO11 + PETR4 no mesmo mês)', () => {
+  const r = [normalizeReport({ assets: [
+    { ticker: 'PETR4', segment: 'Petróleo e Gás', allocationPct: 50, price: 40, ceilingPrice: 60, recommendation: 'COMPRAR' },
+  ] }, { type: 'acoes', month: '2026-12' })];
+  const holdings = [
+    { id: 'a', ticker: 'DIVO11', type: 'acoes', qty: 4, price: 100 }, { id: 'b', ticker: 'BBAS3', type: 'acoes', qty: 10, price: 20, segment: 'Bancos' },
+    { id: 'c', ticker: 'VALE3', type: 'acoes', qty: 2, price: 60, segment: 'Mineração' }, { id: 'd', ticker: 'PRIO3', type: 'acoes', qty: 3, price: 50, segment: 'Petrolífero' },
+  ]; // classe 870: petróleo direto 150 → com PETR4 190/910 = 21%; + 12% de DIVO11 (48) = 26%
+  const st = { targets: { acoes: 1, fiis: 0, internacional: 0 }, usdBrl: 5, maxOrders: 0, maxNew: -1, limits: { acoes: 0.5, etfAmplo: 0.6, setor: 0.25 } };
+  const sem = planAporte({ amount: 40, holdings, reports: r, settings: { ...st, lookThrough: { DIVO11: {} } } });
+  assert.ok(sem.lines.some((l) => l.ticker === 'PETR4'), 'sem olhar dentro do ETF, PETR4 cabe');
+  const com = planAporte({ amount: 40, holdings, reports: r, settings: st });
+  assert.ok(!com.lines.some((l) => l.ticker === 'PETR4'), 'contando a Petrobras do DIVO11, o setor passa do limite');
+  assert.match(com.excludedItems.find((x) => x.ticker === 'PETR4').detail, /DIVO11 tem dentro/);
+});

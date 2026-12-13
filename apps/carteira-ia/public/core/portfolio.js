@@ -34,7 +34,16 @@ export const DEFAULT_SETTINGS = {
   aiWaitMode: 'equilibrado',
   // Máximo de posições por classe: com a classe cheia, o aporte só reforça o que já existe.
   // Evita a carteira "colecionadora" de ativos pequenos demais para fazer diferença.
-  maxPositions: { acoes: 8, fiis: 8, internacional: 5 },
+  maxPositions: { acoes: 10, fiis: 10, internacional: 5 },
+  // Exposição indireta de ETFs amplos (aproximada, pela composição do índice): o que o ETF tem
+  // dentro conta nos limites por ativo e por setor. Ex.: DIVO11 (IDIV) tem Petrobras e bancos,
+  // então comprar DIVO11 e PETR4 no mesmo mês soma no limite de petróleo.
+  lookThrough: {
+    DIVO11: {
+      sectors: { Bancos: 0.3, 'Energia elétrica': 0.22, 'Petróleo e gás': 0.12, 'Mineração e siderurgia': 0.08, Seguros: 0.06 },
+      assets: { PETR4: 0.1, BBAS3: 0.08, CMIG4: 0.05 },
+    },
+  },
   preferOwned: true,    // dentro do segmento, reforça o que você já tem antes de abrir posição nova
   maxNew: 2,            // no máximo N posições novas por aporte
   aporteAmount: 500,    // valor padrão do aporte do mês (editável, fica salvo)
@@ -290,6 +299,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
   const overrides = settings.sectorOverrides ?? {};
   const holdingValue = new Map(cmp.rows.map((r) => [r.ticker, r.value]));
   const sectorOfRow = (r) => sectorOf(r.ticker, reports.find((rep) => rep.type === r.type)?.assets.find((a) => a.ticker === r.ticker)?.segment || r.segment, overrides);
+  const lookThrough = { ...DEFAULT_SETTINGS.lookThrough, ...(settings.lookThrough ?? {}) };
   const optClasses = {};
   for (const c of cmp.classes) {
     const assets = new Map(); const sectors = new Map();
@@ -298,9 +308,17 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
       const sec = sectorOfRow(r);
       sectors.set(sec, (sectors.get(sec) ?? 0) + r.value);
     }
+    // O que os ETFs amplos que você já tem carregam dentro (por setor e por ativo).
+    const ind = { sectors: new Map(), assets: new Map(), etfs: [] };
+    for (const r of cmp.rows.filter((x) => x.type === c.type)) {
+      const lt = lookThrough[r.ticker]; if (!lt || !(r.value > 0)) continue;
+      ind.etfs.push(r.ticker);
+      for (const [k, w] of Object.entries(lt.sectors ?? {})) ind.sectors.set(k, (ind.sectors.get(k) ?? 0) + r.value * w);
+      for (const [k, w] of Object.entries(lt.assets ?? {})) ind.assets.set(k, (ind.assets.get(k) ?? 0) + r.value * w);
+    }
     const isIntl = c.type === 'internacional';
     // No internacional, comprar só troca caixa reservado por posição: o peso da classe não muda.
-    optClasses[c.type] = { invested: c.value, reserved: isIntl ? usdCashBRL + reserve + intlShare : 0, fixed: isIntl, target: targets[c.type], assets, sectors };
+    optClasses[c.type] = { invested: c.value, reserved: isIntl ? usdCashBRL + reserve + intlShare : 0, fixed: isIntl, target: targets[c.type], assets, sectors, ind };
   }
   const candidates = [];
   const maxPos = { ...DEFAULT_SETTINGS.maxPositions, ...(settings.maxPositions ?? {}) };
@@ -324,6 +342,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
         current: holdingValue.get(a.ticker) ?? 0, owned: (holdingValue.get(a.ticker) ?? 0) > 0, forced: include.has(a.ticker),
         q: Math.max(-1, Math.min(1, (sc.score - 55) / 40)), score: sc.score, houseW: weights.get(a.ticker) ?? 0,
         pool: poolOf({ type: ci.key }), asset: a, sc, price, an, own,
+        lt: diversified ? lookThrough[a.ticker] ?? null : null, ltAssetLimit: buyLimit(lim[ci.key] ?? 0.15),
       });
     }
   }
@@ -370,10 +389,15 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     const cl = optClasses[c.type];
     const clAfter = cl.invested + classAddOf(c.type);
     const secAdd = candidates.filter((o) => o.type === c.type && o.sector === c.sector).reduce((s2, o) => s2 + (opt.amounts.get(o.ticker) || 0), 0);
-    const wBefore = cl.invested ? c.current / cl.invested : 0;
-    const wAfter = clAfter ? (c.current + amountBRL) / clAfter : 0;
-    const sBefore = cl.invested ? (cl.sectors.get(c.sector) ?? 0) / cl.invested : 0;
-    const sAfter = clAfter ? ((cl.sectors.get(c.sector) ?? 0) + secAdd) / clAfter : 0;
+    // parte que vem de dentro dos ETFs amplos (já tidos + comprados agora)
+    const viaEtf = (kind, key, withBuys) => (cl.ind?.[kind]?.get(key) ?? 0) + (withBuys ? candidates.filter((o) => o.type === c.type && o.lt).reduce((s2, o) => s2 + (opt.amounts.get(o.ticker) || 0) * (o.lt[kind]?.[key] ?? 0), 0) : 0);
+    const etfNames = [...new Set([...(cl.ind?.etfs ?? []), ...candidates.filter((o) => o.type === c.type && o.lt && opt.amounts.get(o.ticker)).map((o) => o.ticker)])];
+    const indA = viaEtf('assets', c.ticker, true); const indS = c.diversified ? 0 : viaEtf('sectors', c.sector, true);
+    const wBefore = cl.invested ? (c.current + viaEtf('assets', c.ticker, false)) / cl.invested : 0;
+    const wAfter = clAfter ? (c.current + amountBRL + indA) / clAfter : 0;
+    const sBefore = cl.invested ? ((cl.sectors.get(c.sector) ?? 0) + (c.diversified ? 0 : viaEtf('sectors', c.sector, false))) / cl.invested : 0;
+    const sAfter = clAfter ? ((cl.sectors.get(c.sector) ?? 0) + secAdd + indS) / clAfter : 0;
+    const viaTxt = (x) => (x > 0.5 && etfNames.length ? `, contando ≈ R$ ${Math.round(x)} via ${etfNames.join(', ')}` : '');
     const up = c.asset.ceiling && c.price ? c.asset.ceiling / c.price - 1 : null;
     const clsBefore = (cl.invested + cl.reserved) / (totalBefore || 1);
     const firstSentence = (t) => String(t ?? '').split(/(?<=[.!?])\s/)[0].slice(0, 200);
@@ -384,8 +408,8 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
         c.owned ? 'reforço de posição que você já tem' : 'posição nova',
         up !== null ? `${up >= 0 ? '+' : ''}${Math.round(up * 100)}% até o teto` : '',
       ].filter(Boolean).join(' · '),
-      peso: `${pctTxt(wBefore, 1)} → ${pctTxt(wAfter, 1)} da classe (limite ${pctTxt(c.fullLimit)}${margin ? `, compra até ${pctTxt(c.limit)}` : ''})`,
-      setor: c.diversified ? 'ETF amplo: já diversificado' : `${c.sector}: ${pctTxt(sBefore)} → ${pctTxt(sAfter)} da classe (limite ${pctTxt(lim.setor)}${margin ? `, compra até ${pctTxt(buyLimit(lim.setor))}` : ''})`,
+      peso: `${pctTxt(wBefore, 1)} → ${pctTxt(wAfter, 1)} da classe${viaTxt(indA)} (limite ${pctTxt(c.fullLimit)}${margin ? `, compra até ${pctTxt(c.limit)}` : ''})`,
+      setor: c.diversified ? `ETF amplo: já diversificado${c.lt ? ' (o que ele tem dentro, como Petrobras e bancos, conta nos limites de ativo e setor)' : ''}` : `${c.sector}: ${pctTxt(sBefore)} → ${pctTxt(sAfter)} da classe${viaTxt(indS)} (limite ${pctTxt(lim.setor)}${margin ? `, compra até ${pctTxt(buyLimit(lim.setor))}` : ''})`,
       fundamento: firstSentence(c.an?.fundamentals?.[0] || c.an?.summary) || '—',
       alternativa: c.owned ? '' : sameSectorNote(c),
       risco: c.sc.flags?.[0]?.label ? `${c.sc.flags[0].label}${c.an?.risks?.[0] ? ` — ${firstSentence(c.an.risks[0])}` : ''}` : (firstSentence(c.an?.risks?.[0]) || 'nenhum risco relevante apontado'),
