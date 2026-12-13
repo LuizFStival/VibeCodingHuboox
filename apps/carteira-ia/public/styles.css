@@ -344,3 +344,8 @@ details.fold > .card { margin-top: 10px; }
 .ask-card h2 { font-size: 20px; margin: 0 0 6px; }
 .ask-row { align-items: flex-end; gap: 12px; margin-top: 12px; }
 .ask-row .hero-amount { flex: 1 1 220px; max-width: 320px; }
+/* Opinião final: GPT e Claude lado a lado */
+.op-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+.op-col { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.op-col textarea { width: 100%; }
+.crit-table td { vertical-align: top; }

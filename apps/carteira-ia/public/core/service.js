@@ -7,6 +7,7 @@ import { parseJsonLoose } from './gemini.js';
 import { comparePortfolio, planAporte, classifyTicker, buildUniverse } from './portfolio.js';
 import { buildRanking } from './ranking.js';
 import { rankingReviewPrompt, portfolioReviewPrompt, planReviewPrompt, parseAiAdjustments } from './prompts.js';
+import { critiqueAiOpinions } from './ai-critic.js';
 
 const CHUNK = 5; // ativos por chamada de análise (respostas menores = menos cortes)
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -334,7 +335,8 @@ export function createService(store) {
     },
     async askReview(ai, kind, month, { plan, onStatus, signal } = {}) {
       const res = await ai.generate({ parts: [{ text: this.reviewPromptFor(kind, month, { plan }) }], temperature: 0.4, signal, onRetry: onStatus });
-      this.saveNote(month, kind, res.text, ai.model);
+      // No plano, a opinião do Claude fica ao lado da do GPT colada (as duas são comparadas).
+      this.saveNote(month, kind === 'plan' ? 'plan-claude' : kind, res.text, ai.model);
       return res.text;
     },
 
@@ -489,14 +491,21 @@ export function createService(store) {
      * passar nelas (aguardar, teto, limites) aparece como "não aplicado" com o motivo.
      */
     applyAiReview(month, text, { amount, before = [] } = {}) {
-      const adj = parseAiAdjustments(text);
-      if (!adj) throw new Error('Não encontrei ajustes na resposta. Peça à IA para terminar com o bloco JSON do pedido (ou frases como "trocar X por Y").');
-      const known = new Set([...reportsFor(month).flatMap((r) => r.assets.map((a) => a.ticker)), ...d().holdings.map((h) => h.ticker)]);
-      const unknown = [...adj.tirar, ...adj.incluir].filter((t) => !known.has(t));
+      // text: a resposta de uma IA, ou várias [{ source, text }] (GPT colado + Claude) para juntar.
+      const inputs = Array.isArray(text) ? text : [{ source: 'IA', text }];
+      const opinions = inputs.filter((x) => String(x.text ?? '').trim()).map((x) => ({ source: x.source, adj: parseAiAdjustments(x.text) }));
+      const bad = opinions.filter((o) => !o.adj).map((o) => o.source);
+      if (!opinions.some((o) => o.adj)) throw new Error('Não encontrei ajustes na resposta. Peça à IA para terminar com o bloco JSON do pedido (ou frases como "trocar X por Y").');
+      const reps = reportsFor(month);
+      const assets = new Map(reps.flatMap((r) => r.assets.map((a) => [a.ticker, { ...a, type: r.type }])));
+      const s = d().settings;
+      const crit = critiqueAiOpinions(opinions, { assets, analyses: analysesFor(month), owned: new Set(d().holdings.map((h) => h.ticker)), limits: s.limits ?? {}, maxNew: s.maxNew });
+      const sources = opinions.filter((o) => o.adj).map((o) => o.source);
       const ai = {
-        exclude: adj.tirar.filter((t) => known.has(t)), include: adj.incluir.filter((t) => known.has(t)),
-        limits: adj.limites, maxNew: adj.maxNovos ?? undefined, motivos: adj.motivos, veredito: adj.veredito,
-        unknown, source: adj.source, at: new Date().toISOString(), amount, before,
+        exclude: crit.exclude, include: crit.include, limits: crit.limits, maxNew: crit.maxNew,
+        motivos: crit.motivos, decisions: crit.decisions, vereditos: crit.vereditos, unreadable: bad,
+        veredito: crit.vereditos.every((v) => v.veredito === 'aprovar') ? 'aprovar' : crit.vereditos.some((v) => v.veredito === 'ajustar') ? 'ajustar' : null,
+        unknown: crit.unknown, sources, at: new Date().toISOString(), amount, before,
       };
       store.update((data) => {
         const all = { ...(data.settings.planOverrides ?? {}) };

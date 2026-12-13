@@ -1004,7 +1004,7 @@ function renderAporte() {
     proposed ? 'Propor de novo' : `Propor aporte de ${brl(aporte)}${Number(s.usdCash) > 0 ? ` + US$ ${num(s.usdCash)}` : ''}`);
   const copyForAi = async () => {
     const ok = await copyText(svc.reviewPromptFor('plan', state.month, { web: true, plan }));
-    toast(ok ? 'Proposta copiada (balanço, como cheguei nela e onde colocar o dinheiro). Cole no ChatGPT ou Gemini e traga a resposta para "Opinião final da IA".' : 'Não consegui copiar.');
+    toast(ok ? 'Proposta copiada. Cole no ChatGPT ou Gemini e traga a resposta para "Opinião final das IAs".' : 'Não consegui copiar.');
     document.getElementById('review-plan')?.scrollIntoView({ behavior: 'smooth' });
   };
   const proposeCard = h('div', { class: 'card row' }, proposeBtn,
@@ -1065,11 +1065,7 @@ function renderAporte() {
         h('td', { 'data-l': '' }, h('button', { class: 'btn ghost small', type: 'button', 'aria-label': `Tirar ${l.ticker} desta proposta`, onclick: () => adjustPlan(l.ticker, 'exclude') }, '✕ tirar'))))),
       h('tfoot', {}, h('tr', {}, h('td', { colspan: 3 }, `Total · ${plan.lines.filter((l) => l.ownedQty).length} reforço(s)${plan.lines.some((l) => !l.ownedQty) ? `, ${plan.lines.filter((l) => !l.ownedQty).length} novo(s)` : ''}`), h('td', { class: 'num' }, h('b', {}, brl(plan.invested))), h('td', { colspan: 2 }))))) ) : card('Compre isto', null, h('p', { class: 'muted' }, aporte > 0 ? 'Nenhum ativo passa nas regras deste mês. Veja "Por que sobrou" acima.' : 'Informe um valor para calcular.'));
 
-  const review = aiReviewCard('plan', {
-    title: 'Opinião final da IA sobre o plano',
-    intro: 'Mande o plano inteiro (balanço, como cheguei na proposta e onde colocar o dinheiro) para a IA revisar como um analista. Depois cole a resposta e clique em "Aplicar o retorno da IA e recalcular" para ter a versão final.',
-    plan, aporte,
-  });
+  const review = planReviewCard(plan, aporte);
 
   const attention = plan.attentionItems?.length ? card(`Em atenção: não comprei agora (${plan.attentionItems.length})`, h('span', { class: 'muted small' }, 'o relatório recomenda compra, mas a pesquisa pede para aguardar'),
     h('ul', { class: 'alert-list' }, plan.attentionItems.map((x) => h('li', { class: 'preco' }, h('div', { class: 'row' }, h('b', {}, x.ticker), h('span', { class: 'spacer' }), h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(x.ticker, 'include') }, '+ incluir mesmo assim')), x.why ? h('div', { class: 'muted small' }, x.why.slice(0, 220) + (x.why.length > 220 ? '…' : '')) : null))),
@@ -1201,21 +1197,42 @@ function aiFinalCard(plan, ov) {
   const now = plan.lines.map((l) => `${l.ticker} ${qtyFmt(l.qty)}`);
   const before = (ai.before ?? []).map((b) => `${b.ticker} ${qtyFmt(b.qty)}`);
   const why = (t) => plan.excludedItems?.find((x) => x.ticker === t)?.detail ?? 'não coube nas regras desta proposta';
-  const applied = []; const notApplied = [];
-  for (const t of ai.exclude ?? []) applied.push(`tirou ${t}`);
-  for (const t of ai.include ?? []) (plan.lines.some((l) => l.ticker === t) ? applied : notApplied).push(plan.lines.some((l) => l.ticker === t) ? `incluiu ${t}` : `${t}: ${why(t)}`);
-  const L = { acoes: 'ação', fiis: 'FII', internacional: 'internacional', etfAmplo: 'ETF amplo', setor: 'setor' };
-  for (const [k, v] of Object.entries(ai.limits ?? {})) applied.push(`limite por ${L[k] ?? k}: ${pct(v, 0)}`);
-  if (Number.isFinite(ai.maxNew)) applied.push(`até ${ai.maxNew} ativo(s) novo(s)`);
-  for (const t of ai.unknown ?? []) notApplied.push(`${t}: não está nas carteiras recomendadas deste mês nem na sua carteira`);
-  return card('Versão final: proposta recalculada com a revisão da IA', h('span', { class: 'muted small' }, `aplicada em ${new Date(ai.at).toLocaleString('pt-BR')}`),
+  const decisions = ai.decisions ?? [];
+  // incluído e aceito, mas o motor não comprou: diz o motivo
+  const engineNo = (ai.include ?? []).filter((t) => !plan.lines.some((l) => l.ticker === t)).map((t) => `${t}: aceito, mas o motor não comprou (${why(t)})`);
+  // Conferência do resultado: quem entrou pela conta do app e argumentos das IAs que o plano final contraria.
+  const beforeQty = new Map((ai.before ?? []).map((b) => [b.ticker, b.qty]));
+  const byApp = plan.lines.filter((l) => !beforeQty.has(l.ticker) && !(ai.include ?? []).includes(l.ticker)).map((l) => l.ticker);
+  const checks = [];
+  for (const m of ai.motivos ?? []) {
+    for (const t of new Set(m.match(/\b[A-Z]{4}\d{1,2}\b/g) ?? [])) {
+      const was = beforeQty.get(t) ?? 0; const isNow = plan.lines.find((l) => l.ticker === t)?.qty ?? 0;
+      const wantsLess = /reduz|diminu|menos|tirar|evitar|cortar/i.test(m); const wantsMore = /prioriz|reforç|aument|mais /i.test(m);
+      if ((wantsLess && isNow > was) || (wantsMore && isNow < was)) checks.push(`${m.split(':')[0]} falou em ${wantsLess ? 'reduzir' : 'reforçar'} ${t}, mas no plano final ${t} foi de ${qtyFmt(was)} para ${qtyFmt(isNow)}: o dinheiro liberado foi para ele. Ajuste à mão se concordar com a IA.`);
+    }
+  }
+  const ST = { aceito: ['ok', 'aceito'], parcial: ['warn', 'em parte'], recusado: ['info', 'recusado'] };
+  const V = { aprovar: 'aprova', ajustar: 'pede ajustes' };
+  return h('div', { class: 'card', id: 'ai-final' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'Versão final: o que o app aceitou das IAs'), h('span', { class: 'muted small' }, `conferido em ${new Date(ai.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`)),
     h('div', { class: 'stack' },
-      !applied.length && !notApplied.length ? h('p', {}, ai.veredito === 'aprovar' ? 'A IA aprovou a proposta sem mudanças.' : 'A IA não pediu trocas automáticas: a proposta continua a mesma. Confira as recomendações abaixo antes de executar.') : null,
-      applied.length ? h('p', {}, h('b', {}, 'Ajustes aplicados: '), applied.join(' · ')) : null,
-      notApplied.length ? h('p', {}, h('b', {}, 'Não aplicados (as regras do app continuam valendo): '), notApplied.join(' · ')) : null,
-      ai.motivos?.length ? h('details', { open: !applied.length || null }, h('summary', { class: 'small' }, applied.length ? 'Motivos da IA' : 'Recomendações da IA para você conferir'), h('ul', { class: 'small' }, ai.motivos.map((m) => h('li', {}, m)))) : null,
+      ai.vereditos?.length ? h('p', { class: 'small' }, ai.vereditos.map((v) => `${v.source} ${V[v.veredito] ?? 'sem veredito'}`).join(' · '),
+        ai.unreadable?.length ? ` · não consegui ler a resposta de ${ai.unreadable.join(' e ')} (peça o bloco JSON no fim)` : '') : null,
+      decisions.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'mstack crit-table' },
+        h('thead', {}, h('tr', {}, ['Sugestão', 'De', 'Decisão', 'Por quê'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, decisions.map((x) => h('tr', {},
+          h('td', { 'data-l': 'Sugestão' }, h('b', {}, x.item)),
+          h('td', { 'data-l': 'De', class: 'small' }, (x.sources ?? []).join(' + ') || '—'),
+          h('td', { 'data-l': 'Decisão' }, h('span', { class: `chip-status ${ST[x.status][0]}` }, ST[x.status][1])),
+          h('td', { 'data-l': 'Por quê', class: 'small', style: { 'white-space': 'normal' } }, x.reason))))))
+        : h('p', {}, 'As IAs não pediram trocas automáticas: a proposta continua a mesma. Confira os pontos delas abaixo.'),
+      engineNo.length ? h('p', { class: 'small' }, h('b', {}, 'Regras do app por cima: '), engineNo.join(' · ')) : null,
+      byApp.length ? h('p', { class: 'small' }, h('b', {}, 'Entrou pela conta do app: '), `${byApp.join(', ')} (não foi pedido pelas IAs; coube com o espaço ou os limites liberados).`) : null,
+      checks.length ? h('div', { class: 'notice' }, h('b', {}, 'Para conferir: '), h('ul', { class: 'small' }, checks.map((c) => h('li', {}, c)))) : null,
+      (ai.unknown ?? []).length && !decisions.length ? h('p', { class: 'small' }, `Fora das carteiras do mês: ${ai.unknown.join(', ')}`) : null,
+      ai.motivos?.length ? h('details', { class: 'fold' }, h('summary', { class: 'small' }, `Argumentos das IAs (${ai.motivos.length}): confira, não são verdade por si só`), h('ul', { class: 'small' }, ai.motivos.map((m) => h('li', {}, m)))) : null,
       before.length ? h('p', { class: 'small' }, h('b', {}, 'Antes: '), before.join(', '), h('br'), h('b', {}, 'Agora: '), now.join(', ') || 'nenhuma compra') : null,
-      h('div', { class: 'row' }, confirmButton('Desfazer a revisão da IA', 'Clique de novo para voltar à proposta original', () => { svc.clearAiReview(state.month); state.keepProposal = true; toast('Voltei para a proposta original do app.'); render(); }, 'btn small'))));
+      h('div', { class: 'row' }, confirmButton('Desfazer e voltar à proposta do app', 'Clique de novo para confirmar', () => { svc.clearAiReview(state.month); state.keepProposal = true; toast('Voltei para a proposta original do app.'); render(); }, 'btn small'))));
 }
 
 const EXCLUDED_LABEL = {
@@ -1454,15 +1471,64 @@ function aiReviewCard(kind, { title, intro, plan, aporte }) {
     h('p', { class: 'muted small', style: { 'margin-top': '10px' } }, 'Ferramenta de apoio. Não é recomendação de investimento — a decisão final é sua.'));
 }
 
-function applyAiReturn(month, text, plan, aporte) {
-  if (!String(text).trim()) { toast('Cole a resposta da IA (ou peça ao Claude) antes de aplicar.', true); return; }
+/**
+ * Opinião final sobre o plano: a do GPT/Gemini (colada) e a do Claude (pedida aqui), lado a lado.
+ * "Juntar e conferir" passa as duas pelo crivo do app (core/ai-critic.js) e recalcula.
+ */
+function planReviewCard(plan, aporte) {
+  const month = state.month;
+  const gpt = svc.note(month, 'plan'); const cla = svc.note(month, 'plan-claude');
+  const canAsk = EMBEDDED ? Boolean(claudeAI) : hasKey();
+  const paste = h('textarea', { rows: 4, placeholder: 'Cole aqui a resposta do ChatGPT ou Gemini…', 'aria-label': 'Resposta do GPT ou Gemini', oninput: (e) => { state.reviewPaste.plan = e.target.value; } });
+  paste.value = state.reviewPaste.plan ?? '';
+  const askClaude = async () => {
+    state.busy = true; render();
+    const j = job('Opinião do Claude sobre o plano: escrevendo…');
+    try { await svc.askReview(gemini(), 'plan', month, { plan, onStatus: (m) => j.update(m) }); j.done('Opinião do Claude: pronta.'); }
+    catch (e) { j.fail(`Opinião do Claude: ${e.message}`); }
+    finally { state.busy = false; render(); }
+  };
+  const when = (n) => `${new Date(n.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`;
+  const noteBody = (n) => h('details', { class: 'fold' }, h('summary', {}, h('span', { class: 'small' }, `Ver a resposta (${n.text.length} caracteres)`)), renderPlainText(n.text));
+  const col = (label, n, actions) => h('div', { class: 'op-col' },
+    h('div', { class: 'row', style: { gap: '8px' } }, h('b', {}, label),
+      n ? h('span', { class: 'chip-status ok' }, `✓ recebida · ${when(n)}`) : h('span', { class: 'chip-status info' }, 'pendente')),
+    n ? noteBody(n) : null, actions);
+  const gptCol = col('GPT / Gemini', gpt, h('div', { class: 'stack', style: { gap: '8px' } },
+    h('div', { class: 'row' },
+      h('button', { class: 'btn small', type: 'button', onclick: async () => { toast(await copyText(svc.reviewPromptFor('plan', month, { web: true, plan })) ? 'Pedido copiado. Cole no ChatGPT ou Gemini e traga a resposta.' : 'Não consegui copiar.'); } }, 'Copiar pedido'),
+      CHAT_LINKS.map(([l, href]) => h('a', { class: 'btn small', href, target: '_blank', rel: 'noopener noreferrer' }, l))),
+    h('details', { open: Boolean(state.reviewPaste.plan) || !gpt || null }, h('summary', { class: 'small muted' }, gpt ? 'Colar outra resposta' : 'Colar a resposta'),
+      h('div', { class: 'stack', style: { 'margin-top': '8px' } }, paste,
+        h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => {
+          try { svc.saveNote(month, 'plan', paste.value, 'GPT/Gemini (copiar e colar)'); state.reviewPaste.plan = ''; toast('Opinião do GPT salva.'); render(); } catch (e) { toast(e.message, true); }
+        } }, 'Salvar opinião do GPT'))))));
+  const claCol = col('Claude', cla, canAsk
+    ? h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', disabled: state.busy, onclick: askClaude }, cla ? 'Pedir de novo' : 'Pedir ao Claude'),
+      h('span', { class: 'muted small' }, 'o Claude daqui vê o plano inteiro, mas não pesquisa na web'))
+    : h('p', { class: 'muted small' }, 'Disponível quando o app está aberto no Claude.'));
+  const count = [gpt || state.reviewPaste.plan, cla].filter(Boolean).length;
+  return h('div', { class: 'card', id: 'review-plan' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'Opinião final das IAs sobre o plano')),
+    h('p', { class: 'muted small' }, 'Peça a opinião das duas IAs. O app junta as respostas, confere cada sugestão com os relatórios e a pesquisa do mês e só aplica o que se sustenta. O que as duas pedem pesa mais; o que diverge não entra.'),
+    h('div', { class: 'op-grid' }, gptCol, claCol),
+    h('div', { class: 'row', style: { 'margin-top': '14px' } },
+      h('button', { class: 'btn primary', type: 'button', disabled: !count || null, onclick: () => applyAiReturn(month, plan, aporte) }, count > 1 ? 'Juntar as duas, conferir e recalcular' : 'Conferir e recalcular'),
+      h('span', { class: 'muted small' }, !count ? 'Traga pelo menos uma opinião.' : count < 2 ? 'Só uma opinião: o app aplica com mais cautela (afrouxar limite ou abrir posições exige as duas).' : 'Mostra o que foi aceito e recusado, e por quê, no topo da proposta.')),
+    h('p', { class: 'muted small', style: { 'margin-top': '10px' } }, 'Ferramenta de apoio. Não é recomendação de investimento: a decisão final é sua.'));
+}
+
+function applyAiReturn(month, plan, aporte) {
   try {
     if (state.reviewPaste.plan) { svc.saveNote(month, 'plan', state.reviewPaste.plan, 'GPT/Gemini (copiar e colar)'); state.reviewPaste.plan = ''; }
-    const ai = svc.applyAiReview(month, text, { amount: aporte, before: plan.lines.map((l) => ({ ticker: l.ticker, qty: l.qty })) });
+    const ops = [['GPT', svc.note(month, 'plan')], ['Claude', svc.note(month, 'plan-claude')]].filter(([, n]) => n).map(([source, n]) => ({ source, text: n.text }));
+    if (!ops.length) { toast('Traga a opinião do GPT ou peça ao Claude antes.', true); return; }
+    const ai = svc.applyAiReview(month, ops, { amount: aporte, before: plan.lines.map((l) => ({ ticker: l.ticker, qty: l.qty })) });
     state.keepProposal = true;
-    toast(ai.exclude.length || ai.include.length || Object.keys(ai.limits ?? {}).length || Number.isFinite(ai.maxNew) ? 'Retorno da IA aplicado: veja a versão final no topo da proposta.' : ai.veredito === 'aprovar' ? 'A IA aprovou a proposta: nada a mudar.' : 'A IA não pediu trocas automáticas: a proposta continua igual. As recomendações dela estão no topo da proposta.');
+    const ok = ai.decisions.filter((x) => x.status !== 'recusado').length; const no = ai.decisions.length - ok;
+    toast(ai.decisions.length ? `Conferido: ${ok} sugestão(ões) aplicada(s), ${no} recusada(s). Veja o quadro no topo da proposta.` : 'As IAs não pediram trocas: a proposta continua igual.');
     render();
-    setTimeout(() => document.getElementById('plano')?.scrollIntoView({ behavior: 'smooth' }), 50);
+    setTimeout(() => document.getElementById('ai-final')?.scrollIntoView({ behavior: 'smooth' }), 50);
   } catch (e) { toast(e.message, true); }
 }
 

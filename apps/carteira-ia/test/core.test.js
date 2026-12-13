@@ -1100,3 +1100,34 @@ test('aba desatualizada: não sobrescreve o que outra aba gravou', async () => {
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(stale, 1); assert.deepEqual(remote.app, { a: 9, b: 9 });
 });
+
+test('opiniões das IAs: consenso, divergência e crivo dos dados do mês', async () => {
+  const { critiqueAiOpinions } = await import('../public/core/ai-critic.js');
+  const adj = (o) => ({ tirar: [], incluir: [], limites: {}, maxNovos: null, motivos: [], veredito: 'ajustar', ...o });
+  const assets = new Map([
+    ['AAAA11', { rec: 'COMPRAR', ceiling: 100, price: 80 }], ['BBBB11', { rec: 'COMPRAR', ceiling: 100, price: 80 }],
+    ['CCCC11', { rec: 'COMPRAR', ceiling: 50, price: 80 }], ['DDDD11', { rec: 'COMPRAR', ceiling: 100, price: 80 }], ['EEEE11', { rec: 'COMPRAR', ceiling: 100, price: 80 }],
+  ]);
+  const analyses = { AAAA11: { aiRec: 'COMPRAR', verdict: 'CONCORDA' }, BBBB11: { aiRec: 'AGUARDAR' }, DDDD11: { aiRec: 'COMPRAR', verdict: 'CONCORDA' }, EEEE11: { aiRec: 'COMPRAR', verdict: 'DISCORDA', summary: 'Alavancagem alta.' } };
+  const ctx = { assets, analyses, owned: new Set(), limits: { fiis: 0.18, setor: 0.25 }, maxNew: 1 };
+  const r = critiqueAiOpinions([
+    { source: 'GPT', adj: adj({ incluir: ['BBBB11', 'CCCC11', 'EEEE11', 'ZZZZ11'], tirar: ['DDDD11'], limites: { fiis: 0.3, setor: 0.2 }, maxNovos: 3 }) },
+    { source: 'Claude', adj: adj({ incluir: ['DDDD11'], limites: { fiis: 0.2 } }) },
+  ], ctx);
+  const st = Object.fromEntries(r.decisions.map((x) => [x.item.split(':')[0], x.status]));
+  assert.equal(st['incluir BBBB11'], 'recusado', 'só uma IA + pesquisa pede aguardar');
+  assert.equal(st['incluir CCCC11'], 'recusado', 'acima do teto');
+  assert.equal(st['incluir EEEE11'], 'recusado', 'pesquisa discorda');
+  assert.equal(st['incluir ZZZZ11'], 'recusado', 'fora das carteiras');
+  assert.equal(st['incluir DDDD11'], 'recusado', 'divergência'); assert.equal(st['tirar DDDD11'], 'recusado');
+  assert.deepEqual([r.include, r.exclude], [[], []]);
+  assert.equal(r.limits.fiis, 0.2, 'com as duas, fica a mais conservadora');
+  assert.equal(r.limits.setor, 0.2, 'apertar é aceito');
+  assert.equal(r.maxNew, undefined, 'abrir mais posições só com as duas');
+  // uma IA só: afrouxar vai no máximo +5 pontos; tirar um ativo que os dados mandam comprar é aceito (conservador)
+  const one = critiqueAiOpinions([{ source: 'GPT', adj: adj({ tirar: ['AAAA11'], limites: { fiis: 0.4 } }) }], ctx);
+  assert.equal(one.limits.fiis, 0.23); assert.deepEqual(one.exclude, ['AAAA11']);
+  // duas IAs: tirar algo que o relatório e a pesquisa mandam comprar, com só uma pedindo, é recusado
+  const two = critiqueAiOpinions([{ source: 'GPT', adj: adj({ tirar: ['AAAA11'] }) }, { source: 'Claude', adj: adj({}) }], ctx);
+  assert.deepEqual(two.exclude, []);
+});
