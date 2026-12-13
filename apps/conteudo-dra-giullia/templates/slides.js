@@ -56,7 +56,6 @@ export function montarDocumento(post, { cssHref, assets, foto, ilustracao }) {
   }).join("\n");
 
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..650,0..100,0..1;1,9..144,400..650,0..100,0..1&family=Karla:wght@400;500;600;700&display=block">
+<link rel="stylesheet" href="${cssHref.replace(/estilo\.css$/, "fontes.css")}">
 <link rel="stylesheet" href="${cssHref}"></head><body class="l-${layout}">${html}</body></html>`;
 }

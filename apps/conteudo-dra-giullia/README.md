@@ -16,12 +16,10 @@ Pesquisador de pautas → Copywriter → Revisor CFO → Diretor de arte → apr
 | [Prévia para validação](https://claude.ai/artifact/GMkz34zcEbRHJHCK7G4jo5) | Os 3 carrosséis de exemplo, com avaliação por carrossel, para a Giullia aprovar |
 
 ## Como a Giullia usa
-Guia sem termos técnicos: [`GUIA-DA-GIULLIA.md`](GUIA-DA-GIULLIA.md). Ela abre o projeto no Claude Code (claude.ai/code) e usa três comandos, definidos em `.claude/skills/`:
-- `/pautas`: 6 temas da semana + lista de captação (salvo em `pautas/`)
-- `/criar-post <tema>`: texto → revisão CFO → artes PNG + legenda + PDF editável para o Canva
-- `/atualizar-ficha <novidade>`: atualiza `marca/ficha-giullia.json` e os arquivos de marca
-
-`CLAUDE.md` traz as regras que valem em toda conversa.
+Guia sem termos técnicos: [`GUIA-DA-GIULLIA.md`](GUIA-DA-GIULLIA.md). Ela recebe esta pasta em zip, descompacta no computador e abre no **Codex** (app do ChatGPT, "trabalhar com uma pasta do computador"), do mesmo jeito que testamos a máquina da Bike51. Ela pede em linguagem normal ("me dá ideias para a semana", "cria um carrossel sobre…").
+- `AGENTS.md`: instruções completas para o Codex (pautas, criar post, atualizar ficha, instalação).
+- `CLAUDE.md` + `.claude/skills/`: as mesmas regras para o Claude, com os atalhos `/pautas`, `/criar-post` e `/atualizar-ficha`, se ela migrar para o Claude.
+- As fontes estão em `assets/fontes/`: depois do `npm install` e do `npx playwright install chromium`, o render funciona sem internet.
 
 ## Estrutura
 | Pasta | O que tem |
@@ -30,7 +28,7 @@ Guia sem termos técnicos: [`GUIA-DA-GIULLIA.md`](GUIA-DA-GIULLIA.md). Ela abre 
 | `maquinas/` | Instruções (prompts) de cada uma das 4 máquinas |
 | `templates/` | Template visual das artes (`estilo.css`) e montagem dos tipos de slide (`slides.js`) |
 | `scripts/render.js` | Gera os PNGs a partir do JSON aprovado |
-| `assets/` | Logos (preto e branco) e, futuramente, `fotos/` |
+| `assets/` | Logos (preto e branco), `fontes/` (Fraunces e Karla, OFL) e `fotos/` |
 | `conteudos/` | Um post por pasta: `post.json` + `png/` gerado |
 
 ## Fase 1: usar no Claude (sem automação)
@@ -66,7 +64,9 @@ Layouts (`"layout"` no post): `classico` (mitos), `editorial` (passo a passo) e 
 - [x] A Giullia validou a prévia (dez/2026): ajustes aplicados na v2 (capa mais séria, retorno de 4 a 6 meses, primeira consulta reescrita, novas posições de escovação, um layout por post)
 - [x] A Giullia aprovou a v2 (08/12/2026): os 3 layouts e os textos ("Amei, é a minha cara"), e confirmou que entendeu como vai usar a máquina
 - [ ] Receber as 4 fotos demonstrativas do carrossel de escovação
-- [ ] Migrar para um repositório privado só da Giullia (com este app na raiz, para os comandos de `.claude/skills/` funcionarem)
+- [x] Pacote em zip para ela usar no Codex, com o app na raiz (dez/2026)
+- [ ] Teste de ponta a ponta no Codex de um computador da Huboox antes de enviar
+- [ ] Onboarding com ela (instalar o Codex, abrir a pasta, primeiro post) e piloto de 3 semanas
 - [ ] Receber mais fotos dela e do consultório → `assets/fotos/` (por enquanto, as 2 do site)
 - [ ] Fotos de banco (Unsplash/Pexels): precisam de uma chave de API ou de baixar manualmente
 - [ ] Analisar os 10 posts de referência que ela enviou (ver `marca/05-identidade-visual.md`)

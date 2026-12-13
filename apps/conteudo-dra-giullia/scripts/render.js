@@ -23,6 +23,9 @@ if (!Array.isArray(post.slides) || !post.slides.length) throw new Error("O JSON 
 if (post.formato === "post" && post.slides.length > 1) console.warn("Aviso: formato 'post' com mais de 1 slide; todos serão gerados.");
 
 const pendentes = post.slides.map((s, i) => (s.foto_descricao && !s.foto ? `${i + 1} (${s.foto_descricao})` : null)).filter(Boolean);
+// Foto citada no JSON que não existe na pasta: avisa em vez de gerar arte com imagem quebrada
+const semArquivo = post.slides.map((s, i) => (s.foto && !existsSync(resolve(raiz, s.foto)) ? `${i + 1} (${s.foto})` : null)).filter(Boolean);
+if (semArquivo.length) console.warn(`Aviso: foto não encontrada no(s) slide(s) ${semArquivo.join("; ")}. Confira o nome do arquivo em assets/fotos/.`);
 const pasta = dirname(jsonPath);
 const saida = join(pasta, "png");
 await mkdir(saida, { recursive: true });
@@ -50,7 +53,7 @@ await page.goto(url(htmlPath), { waitUntil: "networkidle" });
 await page.evaluate(() => document.fonts.ready);
 
 const faltaFonte = await page.evaluate(() => !document.fonts.check('600 40px "Fraunces"') || !document.fonts.check('400 40px "Karla"'));
-if (faltaFonte) console.warn("Aviso: as fontes Fraunces/Karla não carregaram (sem internet?). As artes sairiam com fonte substituta.");
+if (faltaFonte) console.warn("Aviso: as fontes Fraunces/Karla não carregaram (confira a pasta assets/fontes/). As artes sairiam com fonte substituta.");
 
 const estouros = await page.$$eval(".slide .conteudo", (els) => els.map((el, i) => (el.scrollHeight > el.clientHeight + 2 ? i + 1 : null)).filter(Boolean));
 

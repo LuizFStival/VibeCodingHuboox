@@ -28,4 +28,4 @@ Mostre os PNGs (envie os arquivos), cole a legenda pronta e diga onde está o PD
 - as fotos que faltam (o render avisa "Foto pendente"), com a descrição de cada uma;
 - "Quer mudar alguma coisa? Pode falar do seu jeito, tipo: 'troca o título do slide 2'."
 
-Ajustes: edite o `post.json`, gere de novo e mostre só os slides que mudaram. Quando ela aprovar, mude `"status"` para `"aprovado"` e salve no Git.
+Ajustes: edite o `post.json`, gere de novo e mostre só os slides que mudaram. Quando ela aprovar, mude `"status"` para `"aprovado"` (e faça commit se a pasta for um repositório Git).

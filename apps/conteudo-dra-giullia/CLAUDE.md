@@ -26,4 +26,6 @@ Você trabalha no Instagram da **Dra. Giullia Campioni** (@giucampioni), dentist
 `npm run render -- conteudos/<pasta>/post.json` gera `png/01.png…`, `legenda.txt` e `<id>-canva.pdf`. Se o Playwright não estiver instalado: `npm install && npx playwright install chromium`. Mostre as artes para ela (envie os arquivos) e pergunte o que ajustar.
 
 ## Ao terminar uma tarefa
-Salve o trabalho no Git (commit com mensagem em português) para não perder nada.
+Os arquivos já ficam salvos na pasta. Se a pasta for um repositório Git, faça também um commit com mensagem em português.
+
+(As mesmas regras, escritas para o Codex, estão em `AGENTS.md`. Se mudar uma regra aqui, mude lá também.)
