@@ -381,3 +381,27 @@ input.switch:checked { background: var(--accent); }
 input.switch:checked::after { transform: translateX(14px); }
 input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rules-how > summary { color: var(--muted); }
+
+
+/* Abas do aporte */
+.subtabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); position: sticky; top: 0; z-index: 5; scrollbar-width: thin; }
+.subtab { flex: 1 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 14px; border-radius: 9px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.subtab:hover { background: var(--surface-2); }
+.subtab.active { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.subtab-label { font-weight: 600; font-size: 14px; }
+.subtab-sub { font-size: 11.5px; color: var(--muted); }
+
+/* Investir mais */
+.reason-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.rchip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.alt-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.alt-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+.alt-card.current { border-color: var(--accent); background: var(--accent-soft); }
+.alt-title { font-weight: 700; font-size: 15px; }
+.alt-desc { font-size: 12.5px; color: var(--muted); min-height: 3em; }
+.alt-amount { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.alt-delta { font-size: 13px; font-weight: 600; color: var(--accent); }
+.alt-left { font-size: 12.5px; color: var(--muted); }
+.alt-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; flex: 1; align-content: flex-start; }
+.tchip { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.alt-card .btn { align-self: flex-start; }

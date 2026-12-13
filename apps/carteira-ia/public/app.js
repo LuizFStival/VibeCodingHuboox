@@ -960,6 +960,7 @@ function renderAporte() {
   const nowTargets = cmpNow.total ? Object.fromEntries(TYPE_IDS.map((t) => [t, Math.round((cmpNow.classes.find((c) => c.type === t).pct) * 100) / 100])) : null;
   const PRESETS = [
     nowTargets ? ['Manter como está hoje', nowTargets] : null,
+    ['Carteira em construção', { acoes: 0.35, fiis: 0.4, internacional: 0.25 }],
     ['Equilibrada', { acoes: 0.4, fiis: 0.3, internacional: 0.3 }],
     ['Mais Brasil', { acoes: 0.5, fiis: 0.3, internacional: 0.2 }],
     ['Mais renda (FIIs)', { acoes: 0.35, fiis: 0.45, internacional: 0.2 }],
@@ -968,7 +969,7 @@ function renderAporte() {
   const same = (a, b) => TYPE_IDS.every((t) => Math.abs((a[t] ?? 0) - (b[t] ?? 0)) < 0.005);
   const upd = (patch) => { svc.updateSettings(patch); render(); };
   const numInput = (value, onchange, attrs = {}) => h('input', { type: 'number', class: 'rule-num', value: String(value), onchange, ...attrs });
-  const form = h('div', { class: 'rules-body' },
+  const buildForm = () => h('div', { class: 'rules-body' },
     ruleSection('Divisão entre as classes', 'Quanto da carteira você quer em cada classe.',
       chips(PRESETS.map(([label, tg]) => ({ label, sub: TYPE_IDS.map((t) => Math.round(tg[t] * 100)).join('/'), active: same(s.targets, tg), onclick: () => upd({ targets: tg }) }))),
       h('div', { class: 'rule-fields' }, TYPE_IDS.map((t) => h('label', { class: 'field' }, ASSET_TYPES[t].short,
@@ -1009,6 +1010,7 @@ function renderAporte() {
   const copyForAi = async () => {
     const ok = await copyText(svc.reviewPromptFor('plan', state.month, { web: true, plan }));
     toast(ok ? 'Proposta copiada. Cole no ChatGPT ou Gemini e traga a resposta para "Opinião final das IAs".' : 'Não consegui copiar.');
+    state.aporteTab = 'ia'; render();
     document.getElementById('review-plan')?.scrollIntoView({ behavior: 'smooth' });
   };
   const proposeCard = h('div', { class: 'card row' }, proposeBtn,
@@ -1067,9 +1069,9 @@ function renderAporte() {
         h('td', { class: 'num', 'data-l': 'Valor' }, brl(l.amount), l.currency === 'USD' && l.price ? h('div', { class: 'muted small' }, `US$ ${num(l.amount / (l.unitBRL / l.price))}`) : null),
         h('td', { class: 'num small', 'data-l': 'Você fica com' }, l.ownedQty > 0 ? `${qtyFmt(Math.round((l.ownedQty + l.qty) * 10000) / 10000)} (hoje ${qtyFmt(l.ownedQty)})` : `${qtyFmt(l.qty)} (posição nova)`),
         h('td', { 'data-l': '' }, h('button', { class: 'btn ghost small', type: 'button', 'aria-label': `Tirar ${l.ticker} desta proposta`, onclick: () => adjustPlan(l.ticker, 'exclude') }, '✕ tirar'))))),
-      h('tfoot', {}, h('tr', {}, h('td', { colspan: 3 }, `Total · ${plan.lines.filter((l) => l.ownedQty).length} reforço(s)${plan.lines.some((l) => !l.ownedQty) ? `, ${plan.lines.filter((l) => !l.ownedQty).length} novo(s)` : ''}`), h('td', { class: 'num' }, h('b', {}, brl(plan.invested))), h('td', { colspan: 2 }))))) ) : card('Compre isto', null, h('p', { class: 'muted' }, aporte > 0 ? 'Nenhum ativo passa nas regras deste mês. Veja "Por que sobrou" acima.' : 'Informe um valor para calcular.'));
+      h('tfoot', {}, h('tr', {}, h('td', { colspan: 3 }, `Total · ${plan.lines.filter((l) => l.ownedQty).length} reforço(s)${plan.lines.some((l) => !l.ownedQty) ? `, ${plan.lines.filter((l) => !l.ownedQty).length} novo(s)` : ''}`), h('td', { class: 'num' }, h('b', {}, brl(plan.invested))), h('td', { colspan: 2 }))))) ) : card('Compre isto', null, h('p', { class: 'muted' }, aporte > 0 ? 'Nenhum ativo passa nas regras deste mês. Veja a aba "Investir mais".' : 'Informe um valor para calcular.'));
 
-  const review = planReviewCard(plan, aporte);
+  const review = () => planReviewCard(plan, aporte);
 
   const allowList = svc.planOverrides(state.month).allow ?? [];
   const attention = plan.attentionItems?.length || allowList.length ? card('Exceções por ativo', h('span', { class: 'muted small' }, 'o relatório manda comprar, mas a pesquisa da IA pede aguardar/manter'),
@@ -1098,8 +1100,10 @@ function renderAporte() {
   const L = { ...{ acoes: 0.15, fiis: 0.12, setor: 0.2 }, ...(plan.limits ?? s.limits ?? {}) };
   const mp = { acoes: 8, fiis: 8, internacional: 5, ...(s.maxPositions ?? {}) };
   const rulesSummary = `alvo ${TYPE_IDS.map((t) => Math.round((s.targets[t] ?? 0) * 100)).join('/')} · limite por ação ${Math.round(L.acoes * 100)}%, FII ${Math.round(L.fiis * 100)}%, setor ${Math.round(L.setor * 100)}% · até ${mp.acoes}/${mp.fiis}/${mp.internacional} posições · IA ${(s.aiWaitMode ?? 'equilibrado')}`;
-  const rules = h('details', { class: 'card rules', open: state.rulesOpen, ontoggle: (e) => { state.rulesOpen = e.target.open; } },
-    h('summary', {}, h('b', {}, 'Regras do aporte'), h('span', { class: 'muted small' }, rulesSummary)), form);
+  const rulesCard = () => h('div', { class: 'card rules-card' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'Regras do aporte'), h('span', { class: 'muted small' }, rulesSummary)), buildForm());
+  const rules = h('details', { class: 'card rules', open: state.rulesOpen, ontoggle: (e) => { state.rulesOpen = e.target.open; render(); } },
+    h('summary', {}, h('b', {}, 'Regras do aporte'), h('span', { class: 'muted small' }, rulesSummary)), state.rulesOpen ? buildForm() : null);
   const hero = h('div', { class: 'card hero-card', id: 'plano' },
     h('div', { class: 'card-head' }, h('h2', {}, `Aporte de ${monthLong(state.month)}`),
       h('button', { class: 'btn small', type: 'button', title: 'Copia o balanço, como o app chegou na proposta e onde colocar o dinheiro, para pedir a opinião de outra IA', onclick: copyForAi }, 'Copiar para outra IA')),
@@ -1127,7 +1131,29 @@ function renderAporte() {
     setTimeout(() => inp.focus(), 0);
     return [dollarCard(state.month), ask, rules, inUseLine(state.month)];
   }
-  return [dollarCard(state.month), hero, loosenedCard(s), leftoverCard(plan, aporte), aiFinalCard(plan, ov), lines, attention, healthCard(plan, s), notices, balanceDetails, review, adjust, registerCard(plan, s), rules, inUseLine(state.month)];
+  const left = plan.brlLeftover ?? plan.leftover ?? 0;
+  const TABS = [
+    ['proposta', 'Proposta', `${plan.lines.length} compra(s)`],
+    ['mais', 'Investir mais', left >= 1 ? `sobra ${brl(left, 0)}` : 'nada sobrando'],
+    ['ia', 'Opinião das IAs', ov.ai ? 'revisão aplicada' : 'pedir parecer'],
+    ['regras', 'Regras', 'alvos e limites'],
+    ['detalhes', 'Detalhes', 'balanço e ajustes'],
+    ['registrar', 'Registrar', 'depois de comprar'],
+  ];
+  const tab = TABS.some(([k]) => k === state.aporteTab) ? state.aporteTab : 'proposta';
+  const nav = h('nav', { class: 'subtabs', 'aria-label': 'Partes do aporte' }, TABS.map(([k, label, sub]) => h('button', {
+    type: 'button', class: `subtab${k === tab ? ' active' : ''}`, 'aria-current': k === tab ? 'page' : null,
+    onclick: () => { state.aporteTab = k; render(); },
+  }, h('span', { class: 'subtab-label' }, label), h('span', { class: 'subtab-sub' }, sub))));
+  const body = {
+    proposta: () => [aiFinalCard(plan, ov), lines, attention, healthCard(plan, s)],
+    mais: () => [leftoverCard(plan, aporte, true)],
+    ia: () => [review()],
+    regras: () => [rulesCard()],
+    detalhes: () => [notices, balanceDetails, adjust],
+    registrar: () => [registerCard(plan, s)],
+  }[tab]();
+  return [dollarCard(state.month), hero, loosenedCard(s), nav, ...body, inUseLine(state.month)];
 }
 
 /** Regra afrouxada pelo "Usar esta": fica visível no topo, com o caminho de volta. */
@@ -1194,32 +1220,40 @@ function healthCard(plan, s) {
 
 /** Versão final: o que a revisão da IA mudou na proposta, o que não deu para aplicar e por quê. */
 /** Sobrou muito dinheiro: diz por quê, em números, e mostra alternativas prontas para escolher. */
-function leftoverCard(plan, aporte) {
+function leftoverCard(plan, aporte, always = false) {
   const left = plan.brlLeftover ?? plan.leftover ?? 0;
-  if (left < Math.max(50, aporte * 0.25)) return null;
+  if (!always && left < Math.max(50, aporte * 0.25)) return null;
+  if (left < 1) return card('Investir mais', null, h('p', { class: 'small' }, 'Não sobrou dinheiro: a proposta já usa o aporte todo.'));
   const items = plan.excludedItems ?? [];
   const n = (cats) => items.filter((x) => cats.includes(x.category)).length;
   const reasons = [
-    [n(['ia']), 'a pesquisa da IA pediu "aguardar" ou discordou'],
-    [n(['casa']), 'o próprio relatório diz "aguardar"'],
-    [n(['teto']), 'estão acima do preço teto'],
-    [n(['posicoes']), 'seriam posições novas numa classe que já está cheia'],
-    [n(['concentracao', 'setor']), 'bateriam no limite por ativo ou por setor (a carteira ainda é pequena, então um FII já pesa muito)'],
-    [plan.intlShare < 1 ? items.filter((x) => x.category === 'orcamento' && /d[óo]lar/.test(x.detail)).length : 0, 'são internacionais, e o internacional já está acima do alvo'],
+    [n(['ia']), 'IA pediu aguardar ou discordou'],
+    [n(['casa']), 'relatório diz aguardar'],
+    [n(['teto']), 'acima do preço teto'],
+    [n(['posicoes']), 'classe sem vaga para posição nova'],
+    [n(['concentracao', 'setor']), 'bateriam no limite por ativo ou setor'],
+    [plan.intlShare < 1 ? items.filter((x) => x.category === 'orcamento' && /d[óo]lar/.test(x.detail)).length : 0, 'internacional acima do alvo'],
   ].filter(([k]) => k > 0);
   const alts = svc.planAlternatives(state.month, aporte, plan);
-  return card(`Por que sobraram ${brl(left)} de ${brl(aporte)}`, null,
-    h('p', { class: 'small' }, 'O app só compra o que passa em todas as regras ao mesmo tempo. Neste mês ficaram de fora:'),
-    h('ul', { class: 'small' }, reasons.map(([k, txt]) => h('li', {}, h('b', {}, `${k} ativo(s)`), ` porque ${txt}`))),
-    alts.length ? h('div', { class: 'stack', style: { gap: '8px', 'margin-top': '8px' } },
-      h('b', {}, 'Se quiser investir mais, escolha uma regra para afrouxar:'),
-      alts.map((a) => h('div', { class: 'row', style: { 'align-items': 'flex-start', gap: '10px', 'border-top': '1px solid var(--line, #ddd)', 'padding-top': '8px' } },
-        h('div', { class: 'stack', style: { gap: '2px', flex: '1' } },
-          h('span', { class: 'small' }, h('b', {}, a.label)),
-          h('span', { class: 'small' }, `Investe ${brl(a.invested)} (sobra ${brl(a.leftover)}): `, a.lines.map((l) => `${l.ticker} ${qtyFmt(l.qty)}`).join(', '))),
-        h('button', { class: 'btn small primary', type: 'button', onclick: () => { const cur = svc.settings(); svc.updateSettings({ ...a.patch, looseBackup: cur.looseBackup ?? { respectAiWait: cur.respectAiWait !== false, limits: cur.limits ?? null } }); toast('Regra afrouxada. Para voltar, use "Voltar às regras de antes" no topo.'); render(); } }, 'Usar esta'))))
-      : h('p', { class: 'muted small' }, 'Nem afrouxando as regras dá para investir muito mais neste mês: guardar o dinheiro para o próximo aporte é uma escolha válida.'),
-    h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Deixar em caixa também é legítimo: a pesquisa deste mês está cautelosa com quase tudo. Se preferir, guarde no Tesouro Selic/CDB de liquidez diária e some ao aporte de janeiro.'));
+  const base = plan.brlInvested ?? plan.invested ?? 0;
+  const altCard = (a) => h('div', { class: 'alt-card' },
+    h('div', { class: 'alt-title' }, a.id === 'aiWait' ? 'Seguir menos a IA' : a.id === 'limits' ? 'Limites mais concentrados' : 'As duas juntas'),
+    h('div', { class: 'alt-desc' }, a.label),
+    h('div', { class: 'alt-amount' }, brl(a.invested), h('span', { class: 'alt-delta' }, ` +${brl(a.invested - base, 0)}`)),
+    h('div', { class: 'alt-left' }, `sobra ${brl(a.leftover)}`),
+    h('div', { class: 'alt-chips' }, a.lines.map((l) => h('span', { class: 'tchip' }, `${l.ticker} ${qtyFmt(l.qty)}`))),
+    h('button', { class: 'btn small primary', type: 'button', onclick: () => { const cur = svc.settings(); svc.updateSettings({ ...a.patch, looseBackup: cur.looseBackup ?? { respectAiWait: cur.respectAiWait !== false, limits: cur.limits ?? null } }); state.aporteTab = 'proposta'; toast('Regra afrouxada. Para voltar, use "Voltar às regras de antes" no topo.'); render(); } }, 'Usar esta'));
+  return card(`Sobraram ${brl(left)} de ${brl(aporte)}`, null,
+    h('div', { class: 'reason-chips' }, reasons.map(([k, txt]) => h('span', { class: 'rchip' }, h('b', {}, String(k)), ` ${txt}`))),
+    h('div', { class: 'alt-grid' },
+      h('div', { class: 'alt-card current' },
+        h('div', { class: 'alt-title' }, 'Como está (proposta atual)'),
+        h('div', { class: 'alt-desc' }, 'Segue todas as regras. Guardar a sobra no Tesouro Selic/CDB e somar ao aporte do mês que vem é uma escolha válida.'),
+        h('div', { class: 'alt-amount' }, brl(base)),
+        h('div', { class: 'alt-left' }, `sobra ${brl(left)}`),
+        h('div', { class: 'alt-chips' }, plan.lines.map((l) => h('span', { class: 'tchip' }, `${l.ticker} ${qtyFmt(l.qty)}`)))),
+      alts.map(altCard)),
+    alts.length ? null : h('p', { class: 'muted small' }, 'Nem afrouxando as regras dá para investir muito mais neste mês.'));
 }
 
 function aiFinalCard(plan, ov) {
@@ -1320,10 +1354,9 @@ function onlyOwnedNote(plan) {
 }
 
 const LIMIT_PRESETS = [
-  ['Mais diversificado', { acoes: 0.10, fiis: 0.10, internacional: 0.15, etfAmplo: 0.30, setor: 0.15 }],
-  ['Equilibrado', { acoes: 0.15, fiis: 0.12, internacional: 0.20, etfAmplo: 0.40, setor: 0.20 }],
-  ['Recomendado p/ carteira em construção', { acoes: 0.18, fiis: 0.18, internacional: 0.35, etfAmplo: 0.45, setor: 0.25 }],
-  ['Mais concentrado', { acoes: 0.20, fiis: 0.15, internacional: 0.25, etfAmplo: 0.50, setor: 0.30 }],
+  ['Diversificado', { acoes: 0.15, fiis: 0.12, internacional: 0.25, etfAmplo: 0.40, setor: 0.20 }],
+  ['Equilibrado', { acoes: 0.18, fiis: 0.18, internacional: 0.35, etfAmplo: 0.45, setor: 0.25 }],
+  ['Mais concentrado', { acoes: 0.20, fiis: 0.20, internacional: 0.40, etfAmplo: 0.50, setor: 0.30 }],
 ];
 /** Quanto pesa hoje o maior ativo de cada tipo e o maior setor de cada classe (para comparar com o limite). */
 function currentConcentration() {
