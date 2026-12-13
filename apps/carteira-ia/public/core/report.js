@@ -196,6 +196,14 @@ export function checkReport(report) {
   const fmt = report.type === 'internacional' ? /^[A-Z][A-Z.-]{0,6}$/ : /^[A-Z]{4}\d{1,2}$/;
   const badTk = report.assets.filter((a) => !fmt.test(a.ticker)).map((a) => a.ticker);
   if (badTk.length) out.push({ ok: false, msg: `Código com formato estranho: ${badTk.join(', ')}.` });
+  // O texto de "mudanças do mês" contradiz a tabela (ex.: diz "alterada para Aguardar", tabela diz COMPRAR).
+  for (const c of report.changes ?? []) {
+    const a = report.assets.find((x) => x.ticker === c.ticker);
+    const says = /aguard/i.test(c.action) ? 'AGUARDAR' : /vend|sa[ií]da/i.test(c.action) ? 'VENDER' : null;
+    if (a && says && a.rec !== says && a.weight > 0) out.push({ ok: false, msg: `Contradição no próprio relatório: ${a.ticker} está ${a.rec} na tabela, mas o texto diz "${c.action}"${c.reason ? ` (${c.reason})` : ''}. O app segue a tabela; use "Corrigir dados" se quiser seguir o texto.` });
+  }
+  const aboveCeil = report.assets.filter((a) => a.rec === 'COMPRAR' && a.price && a.ceiling && a.price > a.ceiling).map((a) => a.ticker);
+  if (aboveCeil.length) out.push({ ok: false, msg: `Marcado COMPRAR mas com preço acima do teto: ${aboveCeil.join(', ')}. O aporte não compra enquanto estiver acima do teto.` });
   const noPage = report.assets.filter((a) => !a.page).map((a) => a.ticker);
   if (report.tablePages?.length || report.assets.some((a) => a.page)) {
     out.push(noPage.length ? { ok: false, msg: `A IA não indicou a página de: ${noPage.join(', ')}.` } : { ok: true, msg: `Todos os ativos localizados na página ${[...new Set(report.assets.map((a) => a.page))].join(', ')}.` });

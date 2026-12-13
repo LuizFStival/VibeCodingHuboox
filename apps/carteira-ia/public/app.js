@@ -596,16 +596,34 @@ function rankingCard() {
   const cls = { oportunidade: 'falta', potencial: '', aguardar: 'preco', risco: 'vender' };
   return h('div', { class: 'card', id: 'ranking' },
     h('div', { class: 'card-head' }, h('h2', {}, `Ranking de ${monthLong(state.month)}`),
-      h('span', { class: 'muted small' }, 'nota 0-100 = recomendação da casa + pesquisa da IA + margem até o teto + DY')),
+      h('span', { class: 'muted small' }, 'nota 0-100 = recomendação do relatório + pesquisa da IA + margem até o teto + DY')),
     h('div', { class: 'rank-groups' }, Object.entries(GROUPS).map(([g, info]) => {
       const items = ranking.filter((r) => r.group === g);
       return h('section', { class: `rank-group ${g}` },
         h('h3', {}, `${info.label} (${items.length})`), h('p', { class: 'muted small' }, info.hint),
-        items.length ? h('ul', { class: 'alert-list' }, items.map((r) => h('li', { class: cls[g], title: r.parts.map((p) => `${p.pts > 0 ? '+' : ''}${p.pts} ${p.why}`).join('\n') + (r.an?.summary ? `\n\n${r.an.summary}` : '') },
-          h('div', { class: 'row' }, h('b', {}, r.ticker), h('span', { class: `dot type-${r.type}` }), h('span', { class: 'spacer' }), h('span', { class: 'score' }, String(r.score))),
-          h('div', { class: 'muted small' }, r.parts.filter((p) => Math.abs(p.pts) >= 3).sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts)).slice(0, 3).map((p) => p.why).join(' · '))))) : h('p', { class: 'muted small' }, '—'));
+        items.length ? h('ul', { class: 'alert-list' }, items.map((r) => rankItem(r, cls[g]))) : h('p', { class: 'muted small' }, '—'));
     })),
-    h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Passe o mouse num ativo para ver a conta completa e o resumo da pesquisa.'));
+    h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Toque num ativo para ver a conta da nota, o motivo completo da IA e os riscos.'));
+}
+
+/** Primeira frase (ou ~170 caracteres) do resumo da pesquisa: o "porquê" em uma linha. */
+const firstSentence = (t = '') => { const m = t.match(/^.{20,200}?[.!?](\s|$)/); return (m ? m[0] : t.slice(0, 170) + (t.length > 170 ? '…' : '')).trim(); };
+
+function rankItem(r, cls) {
+  const key = `rk:${r.ticker}`;
+  const open = state.expanded.has(key);
+  const an = r.an;
+  const disagree = an && (an.verdict === 'DISCORDA' || an.verdict === 'PARCIAL' || (an.aiRec && an.aiRec !== r.rec));
+  const toggle = () => { open ? state.expanded.delete(key) : state.expanded.add(key); render(); };
+  return h('li', { class: `${cls} clickable`, role: 'button', tabindex: 0, 'aria-expanded': String(open), onclick: toggle, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } },
+    h('div', { class: 'row' }, h('b', {}, r.ticker), h('span', { class: `dot type-${r.type}` }), h('span', { class: 'spacer' }), h('span', { class: 'score' }, String(r.score))),
+    h('div', { class: 'small' }, 'Relatório ', recBadge(r.rec), an?.aiRec ? [' → IA ', recBadge(an.aiRec)] : null, an?.verdict ? [' ', verdictBadge(an.verdict)] : null),
+    disagree && an.summary ? h('div', { class: 'small', style: { 'margin-top': '4px' } }, h('b', {}, an.verdict === 'DISCORDA' ? 'Por que a IA discorda: ' : 'Ressalva da IA: '), open ? an.summary : firstSentence(an.summary))
+      : h('div', { class: 'muted small' }, r.parts.filter((p) => Math.abs(p.pts) >= 3).sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts)).slice(0, 3).map((p) => p.why).join(' · ')),
+    open ? h('div', { class: 'stack small', style: { gap: '4px', 'margin-top': '6px' } },
+      !disagree && an?.summary ? h('p', {}, an.summary) : null,
+      an?.risks?.length ? h('div', {}, h('b', {}, 'Riscos: '), an.risks.join(' · ')) : null,
+      h('div', { class: 'muted' }, h('b', {}, `Conta da nota (base 45 → ${r.score}): `), r.parts.map((p) => `${p.pts > 0 ? '+' : ''}${p.pts} ${p.why}`).join(' · '))) : null);
 }
 
 function renderAnalysis() {
@@ -686,7 +704,7 @@ function analysisCard(a, ai, r) {
       h('span', { class: 'muted' }, `confiança ${ai.confidence}`),
       ai.searched === false ? h('span', { class: 'badge rec-AGUARDAR', title: 'O modelo respondeu sem consultar o Google — pode estar desatualizado' }, 'sem pesquisa web') : null,
       ai.manual ? h('span', { class: 'badge rec-MANTER', title: 'Resposta colada de um chat com pesquisa na web' }, 'via chat') : null),
-    ai.summary ? h('p', { class: 'prose' }, ai.summary) : null,
+    ai.summary ? h('p', { class: 'prose' }, ai.verdict === 'DISCORDA' ? h('b', {}, 'Por que discorda: ') : ai.verdict === 'PARCIAL' ? h('b', {}, 'Onde discorda: ') : null, ai.summary) : null,
     list('Fundamentos', ai.fundamentals),
     list('Notícias', ai.news, (n) => h('li', { class: `imp-${n.impact}` }, n.title, n.date ? h('span', { class: 'muted small' }, ` (${n.date})`) : null)),
     list('Riscos', ai.risks),
@@ -1028,7 +1046,7 @@ function renderAporte() {
     plan, aporte,
   });
 
-  const attention = plan.attentionItems?.length ? card(`Em atenção: não comprei agora (${plan.attentionItems.length})`, h('span', { class: 'muted small' }, 'a casa recomenda compra, mas a pesquisa pede para aguardar'),
+  const attention = plan.attentionItems?.length ? card(`Em atenção: não comprei agora (${plan.attentionItems.length})`, h('span', { class: 'muted small' }, 'o relatório recomenda compra, mas a pesquisa pede para aguardar'),
     h('ul', { class: 'alert-list' }, plan.attentionItems.map((x) => h('li', { class: 'preco' }, h('div', { class: 'row' }, h('b', {}, x.ticker), h('span', { class: 'spacer' }), h('button', { class: 'btn small', type: 'button', onclick: () => adjustPlan(x.ticker, 'include') }, '+ incluir mesmo assim')), x.why ? h('div', { class: 'muted small' }, x.why.slice(0, 220) + (x.why.length > 220 ? '…' : '')) : null))),
     h('p', { class: 'muted small', style: { 'margin-top': '8px' } }, 'Eles voltam para a compra quando a pesquisa do mês disser comprar. Para incluir mesmo assim, desmarque "Seguir o aguardar da pesquisa".')) : null;
 
@@ -1073,7 +1091,7 @@ function aiFinalCard(plan, ov) {
 }
 
 const EXCLUDED_LABEL = {
-  concentracao: 'Concentração no ativo', setor: 'Concentração no setor', teto: 'Preço acima do teto', casa: 'A casa recomenda aguardar',
+  concentracao: 'Concentração no ativo', setor: 'Concentração no setor', teto: 'Preço acima do teto', casa: 'O relatório recomenda aguardar',
   ia: 'A pesquisa da IA não recomenda comprar', dados: 'Faltam dados atuais (revise a pesquisa)', novas: 'Limite de posições novas',
   ordens: 'Limite de compras', orcamento: 'Orçamento', atratividade: 'Baixa atratividade', 'menor-ganho': 'Outras compras foram melhores',
 };

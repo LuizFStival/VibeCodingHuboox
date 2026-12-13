@@ -8,8 +8,8 @@ import { ASSET_TYPES } from './report.js';
 
 export const GROUPS = {
   oportunidade: { label: 'Oportunidades', hint: 'compra recomendada, IA a favor, sem riscos relevantes e preço com margem até o teto' },
-  potencial: { label: 'Potenciais (atenção)', hint: 'a casa manda comprar, mas a pesquisa tem ressalva ou encontrou riscos: entram no aporte com peso menor' },
-  aguardar: { label: 'Aguardar', hint: 'casa ou IA mandam esperar um preço melhor' },
+  potencial: { label: 'Potenciais (atenção)', hint: 'o relatório manda comprar, mas a pesquisa tem ressalva ou encontrou riscos: entram no aporte com peso menor' },
+  aguardar: { label: 'Aguardar', hint: 'o relatório ou a IA mandam esperar um preço melhor' },
   risco: { label: 'Em risco / evitar', hint: 'venda recomendada, IA contra, ou fundamentos piorando' },
 };
 
@@ -53,7 +53,7 @@ export function scoreAsset(asset, an) {
   const stale = an?.stale === true;
   const w = an ? (web ? 1 : 0.4) * ({ alta: 1, media: 0.8, baixa: 0.5 }[an.confidence] ?? 0.8) * (stale ? 0.5 : 1) : 0;
 
-  add({ COMPRAR: 15, AGUARDAR: 0, MANTER: -5, VENDER: -40 }[asset.rec] ?? 0, `casa: ${asset.rec.toLowerCase()}`);
+  add({ COMPRAR: 15, AGUARDAR: 0, MANTER: -5, VENDER: -40 }[asset.rec] ?? 0, `relatório: ${asset.rec.toLowerCase()}`);
   if (an) {
     if (an.aiRec) add(({ COMPRAR: 12, AGUARDAR: -8, MANTER: -6, VENDER: -30 }[an.aiRec] ?? 0) * w, `IA${web ? '' : ' (sem web)'}: ${an.aiRec.toLowerCase()}`);
     else add(-6, 'IA sem recomendação clara');
@@ -76,7 +76,7 @@ export function scoreAsset(asset, an) {
   // Preço: margem até o teto pesa pouco (no máximo +6); acima do teto penaliza.
   const price = currentPrice(asset, an);
   const up = asset.ceiling && price ? asset.ceiling / price - 1 : null;
-  if (up !== null) add(up < 0 ? Math.max(-20, up * 100) : clamp(up, 0, 0.25) * 24, up < 0 ? `acima do teto (${(up * 100).toFixed(0)}%)` : `margem até o teto +${(up * 100).toFixed(0)}%`);
+  if (up !== null) add(up < 0 ? Math.max(-20, up * 100) : clamp(up, 0, 0.25) * 24, up < 0 ? `${(-up * 100).toFixed(1).replace('.', ',')}% acima do teto` : `margem até o teto +${(up * 100).toFixed(0)}%`);
   // DY só conta se a pesquisa não viu risco no dividendo; distribuição duvidosa penaliza.
   if (asset.dy && !dividendRisk) add(clamp(asset.dy, 0, 0.12) * 25, `DY ${(asset.dy * 100).toFixed(1).replace('.', ',')}%`);
   if (dividendRisk) add(-3, 'dividendo com sustentabilidade duvidosa');
@@ -105,5 +105,5 @@ export function buildRanking(reports, analyses = {}) {
 
 /** Texto curto do ranking para mandar à IA. */
 export function rankingText(ranking) {
-  return ranking.map((r) => `${r.ticker} (${ASSET_TYPES[r.type].short}) nota ${r.score} · ${GROUPS[r.group].label} · casa ${r.rec}${r.an ? ` · IA ${r.an.aiRec}/${r.an.verdict}${r.an.searched === false ? ' sem web' : ''}` : ''}${r.upside !== null ? ` · teto ${r.upside >= 0 ? '+' : ''}${(r.upside * 100).toFixed(0)}%` : ''}${r.flags?.length ? ` · riscos: ${r.flags.map((f) => f.label).join(', ')}` : ''}${r.an?.summary ? ` — ${r.an.summary.slice(0, 220)}` : ''}`).join('\n');
+  return ranking.map((r) => `${r.ticker} (${ASSET_TYPES[r.type].short}) nota ${r.score} · ${GROUPS[r.group].label} · relatório ${r.rec}${r.an ? ` · IA ${r.an.aiRec}/${r.an.verdict}${r.an.searched === false ? ' sem web' : ''}` : ''}${r.upside !== null ? ` · teto ${r.upside >= 0 ? '+' : ''}${(r.upside * 100).toFixed(0)}%` : ''}${r.flags?.length ? ` · riscos: ${r.flags.map((f) => f.label).join(', ')}` : ''}${r.an?.summary ? ` — ${r.an.summary.slice(0, 220)}` : ''}`).join('\n');
 }

@@ -1016,3 +1016,11 @@ test('versão em uso: mostra o relatório valendo no mês e se a pesquisa é pos
   assert.equal(u.types[0].report.filename, 'v2.pdf');
   assert.equal(u.types[0].research, 'antiga');
 });
+
+test('conferência aponta contradição entre a tabela e o texto de mudanças, e COMPRAR acima do teto', () => {
+  const r = normalizeReport({ assets: [{ ticker: 'SAPR11', allocationPct: 100, price: 33.63, ceilingPrice: 33, recommendation: 'COMPRAR' }],
+    changes: [{ ticker: 'SAPR11', action: 'Recomendação alterada para Aguardar', reason: 'Alteração devido ao preço.' }] }, { type: 'acoes', month: '2026-12' });
+  const bad = checkReport(r).filter((c) => !c.ok).map((c) => c.msg).join('\n');
+  assert.match(bad, /Contradição no próprio relatório: SAPR11 está COMPRAR/);
+  assert.match(bad, /acima do teto: SAPR11/);
+});

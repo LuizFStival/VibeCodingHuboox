@@ -368,7 +368,7 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
       ownedQty: c.own?.qty ?? 0, ownedValue: c.current,
       ticker: c.ticker, name: c.asset.name, type: c.type, rec: c.asset.rec, verdict: c.an?.verdict ?? null,
       price: c.price, currency: ASSET_TYPES[c.type].currency, unitBRL: c.unitBRL, fractional: c.fractional,
-      priceSource: settings.prices?.[c.ticker] ? 'informado por você' : c.own?.price ? 'informado em Minha carteira' : c.an?.price ? `pesquisa${c.an.analyzedAt ? ` de ${new Date(c.an.analyzedAt).toLocaleDateString('pt-BR')}` : ''}` : 'relatório da casa',
+      priceSource: settings.prices?.[c.ticker] ? 'informado por você' : c.own?.price ? 'informado em Minha carteira' : c.an?.price ? `pesquisa${c.an.analyzedAt ? ` de ${new Date(c.an.analyzedAt).toLocaleDateString('pt-BR')}` : ''}` : 'relatório',
       qty, amount: amountBRL, weightBefore: wBefore, weightAfter: wAfter, sectorBefore: sBefore, sectorAfter: sAfter,
       why, reason: why.motivo,
     });
@@ -415,8 +415,8 @@ export function planAporte({ amount, holdings, reports, analyses = {}, settings 
     reserve, toReserve, reserveAfter, minRemit, intlShare,
     excludedItems: [
       ...opt.explain,
-      ...excluded.ceiling.map((t) => ({ ticker: t, category: 'teto', detail: 'preço acima do teto da casa' })),
-      ...excluded.house.map((t) => ({ ticker: t, category: 'casa', detail: 'a casa recomenda aguardar' })),
+      ...excluded.ceiling.map((t) => ({ ticker: t, category: 'teto', detail: 'preço acima do teto do relatório' })),
+      ...excluded.house.map((t) => ({ ticker: t, category: 'casa', detail: 'o relatório recomenda aguardar' })),
       ...excluded.ai.map((x) => ({ ticker: x.ticker, category: 'ia', detail: `a IA discorda${x.why ? `: ${short(x.why)}` : ''}` })),
       ...excluded.aiWait.map((x) => ({ ticker: x.ticker, category: 'ia', detail: `a IA pede para aguardar${x.why ? `: ${short(x.why)}` : ''}` })),
       ...excluded.noData.map((x) => ({ ticker: x.ticker, category: 'dados', detail: x.why })),
