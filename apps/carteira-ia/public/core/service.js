@@ -444,6 +444,14 @@ export function createService(store) {
       return planAporte({ amount, holdings: d().holdings, reports: reportsFor(month), analyses: analysesFor(month),
         settings: { ...s, include, exclude, prices: ov.prices ?? {}, limits: { ...(s.limits ?? {}), ...(ai.limits ?? {}) }, maxNew: ai.maxNew ?? s.maxNew } });
     },
+    /** Simula a proposta com algumas configurações trocadas, sem gravar nada. */
+    planWith(month, amount, patch) {
+      const saved = d().settings;
+      try {
+        store.data.settings = { ...saved, ...patch };
+        return this.plan(month, amount);
+      } finally { store.data.settings = saved; }
+    },
     /**
      * Quando sobra muito dinheiro, testa afrouxar uma regra por vez (e juntas) e diz quanto
      * cada alternativa investiria. Não muda nada: o usuário escolhe se quer aplicar.
