@@ -969,12 +969,14 @@ function renderAporte() {
   const same = (a, b) => TYPE_IDS.every((t) => Math.abs((a[t] ?? 0) - (b[t] ?? 0)) < 0.005);
   const upd = (patch) => { svc.updateSettings(patch); render(); };
   const numInput = (value, onchange, attrs = {}) => h('input', { type: 'number', class: 'rule-num', value: String(value), onchange, ...attrs });
+  const locked = Boolean(s.goalLock?.on);
   const buildForm = () => h('div', { class: 'rules-body' },
-    ruleSection('Divisão entre as classes', 'Quanto da carteira você quer em cada classe.',
+    lockBar(s),
+    h('fieldset', { class: 'lockable', disabled: locked || null }, ruleSection('Divisão entre as classes', locked ? 'Travada. Para mudar, toque em "Destravar para editar" acima.' : 'Quanto da carteira você quer em cada classe.',
       chips(PRESETS.map(([label, tg]) => ({ label, sub: TYPE_IDS.map((t) => Math.round(tg[t] * 100)).join('/'), active: same(s.targets, tg), onclick: () => upd({ targets: tg }) }))),
       h('div', { class: 'rule-fields' }, TYPE_IDS.map((t) => h('label', { class: 'field' }, ASSET_TYPES[t].short,
         h('span', { class: 'suffix' }, numInput(Math.round((s.targets[t] ?? 0) * 100), setTarget(t), { min: 0, max: 100, step: 5 }), '%')))),
-      Math.abs(sumTargets - 1) > 0.001 ? h('p', { class: 'muted small' }, `Os alvos somam ${Math.round(sumTargets * 100)}%; o app ajusta para 100%.`) : null),
+      Math.abs(sumTargets - 1) > 0.001 ? h('p', { class: 'muted small' }, `Os alvos somam ${Math.round(sumTargets * 100)}%; o app ajusta para 100%.`) : null)),
     ruleSection('Dólar e exterior', `O dólar na corretora compra direto. O resto do internacional junta na caixinha até passar do envio mínimo (US$ ${num(s.minRemitUSD ?? 50)}).`,
       h('div', { class: 'rule-fields' },
         h('label', { class: 'field' }, 'Cotação (R$)', numInput(s.usdBrl, (e) => upd({ usdBrl: Number(e.target.value) || 0 }), { min: 0, step: 0.01 })),
@@ -996,7 +998,7 @@ function renderAporte() {
         h('label', { class: 'field' }, 'Ativos novos por aporte', numInput(s.maxNew ?? 2, (e) => upd({ maxNew: Math.max(0, Math.round(Number(e.target.value) || 0)) }), { id: 'maxNew', min: 0, max: 10, step: 1 }), h('span', { class: 'hint' }, '0 = só reforça'))),
       toggle(s.preferOwned !== false, 'Reforçar o que já tenho antes de abrir novos', null, (v) => upd({ preferOwned: v })),
       maxPositionsRow(s)),
-    limitsRow(s),
+    h('fieldset', { class: 'lockable', disabled: locked || null }, limitsRow(s)),
     h('details', { class: 'fold rules-how' }, h('summary', {}, h('span', { class: 'small' }, 'Como o app calcula')),
       h('p', { class: 'muted small' }, 'Ele simula combinações de compras dentro dos limites e fica com a que deixa a carteira mais perto das metas, com ativos de nota maior e menos risco. Se nenhuma compra melhora a carteira, o dinheiro fica em caixa. Nada é vendido; ações e FIIs em cotas inteiras.'),
       h('p', { class: 'muted small' }, 'O que está dentro dos ETFs também conta: o DIVO11 é tratado como ≈ 10% Petrobras, 8% Banco do Brasil, 30% bancos, 22% energia elétrica e 12% petróleo (aproximação do índice IDIV). Por isso DIVO11 e PETR4 no mesmo mês somam no limite de petróleo.')));
@@ -1153,7 +1155,49 @@ function renderAporte() {
     detalhes: () => [notices, balanceDetails, adjust],
     registrar: () => [registerCard(plan, s)],
   }[tab]();
-  return [dollarCard(state.month), hero, loosenedCard(s), nav, ...body, inUseLine(state.month)];
+  return [dollarCard(state.month), goalCard(s), hero, loosenedCard(s), nav, ...body, inUseLine(state.month)];
+}
+
+const goalTxt = (tg) => TYPE_IDS.map((t) => Math.round((tg?.[t] ?? 0) * 100)).join('/');
+const limTxt = (l) => ['acoes', 'fiis', 'internacional', 'etfAmplo', 'setor'].map((k) => Math.round((l?.[k] ?? 0) * 100)).join('/');
+const sameNums = (a, b, keys) => keys.every((k) => Math.abs((a?.[k] ?? 0) - (b?.[k] ?? 0)) < 0.001);
+const LIM_KEYS = ['acoes', 'fiis', 'internacional', 'etfAmplo', 'setor'];
+/** Trava da meta e dos limites: mostra o que está travado e o botão para travar/destravar. */
+function lockBar(s) {
+  const g = s.goalLock;
+  if (g?.on) {
+    return h('div', { class: 'lock-bar locked' },
+      h('span', {}, '🔒 ', h('b', {}, 'Meta e limites travados'), ` · classes ${goalTxt(g.targets)} · limites ${limTxt(g.limits)}`),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { svc.updateSettings({ goalLock: { ...g, on: false } }); render(); } }, 'Destravar para editar'));
+  }
+  return h('div', { class: 'lock-bar' },
+    h('span', {}, '🔓 ', h('b', {}, 'Destravado'), ` · classes ${goalTxt(s.targets)} · limites ${limTxt({ acoes: 0.15, fiis: 0.12, internacional: 0.2, etfAmplo: 0.4, setor: 0.2, ...(s.limits ?? {}) })}. Confira e trave para não mudar sem querer.`),
+    h('button', { class: 'btn small primary', type: 'button', onclick: () => {
+      const cur = svc.settings();
+      svc.updateSettings({ goalLock: { on: true, targets: { ...cur.targets }, limits: { acoes: 0.15, fiis: 0.12, internacional: 0.2, etfAmplo: 0.4, setor: 0.2, ...(cur.limits ?? {}) }, at: new Date().toISOString() } });
+      toast('Meta e limites travados.'); render();
+    } }, 'Travar com estes valores'));
+}
+/** No topo do aporte: avisa se a meta/limites em uso não são os travados (ou se nada está travado). */
+function goalCard(s) {
+  const g = s.goalLock;
+  if (!g?.targets) {
+    return h('div', { class: 'card goal-card' }, h('div', { class: 'row' },
+      h('span', { class: 'small' }, h('b', {}, 'Meta não travada: '), `o app está usando ${goalTxt(s.targets)} (ações/FIIs/internacional). Se estiver certo, trave em Regras.`),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn small primary', type: 'button', onclick: () => { state.aporteTab = 'regras'; render(); } }, 'Abrir Regras')));
+  }
+  const L = { acoes: 0.15, fiis: 0.12, internacional: 0.2, etfAmplo: 0.4, setor: 0.2, ...(s.limits ?? {}) };
+  const tOk = sameNums(s.targets, g.targets, TYPE_IDS);
+  const lOk = s.looseBackup || sameNums(L, g.limits, LIM_KEYS);
+  if (tOk && lOk) return null;
+  const diffs = [];
+  if (!tOk) diffs.push(`classes ${goalTxt(s.targets)} (travado: ${goalTxt(g.targets)})`);
+  if (!lOk) diffs.push(`limites ${limTxt(L)} (travado: ${limTxt(g.limits)})`);
+  return h('div', { class: 'card goal-card warn' }, h('div', { class: 'row' },
+    h('span', { class: 'small' }, h('b', {}, 'Atenção: a proposta não está usando a sua meta travada. '), `Em uso: ${diffs.join('; ')}.`),
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn small primary', type: 'button', onclick: () => { svc.updateSettings({ targets: { ...g.targets }, ...(lOk ? {} : { limits: { ...g.limits } }), goalLock: { ...g, on: true } }); toast('Meta travada de volta.'); render(); } }, 'Voltar para a meta travada')));
 }
 
 /** Regra afrouxada pelo "Usar esta": fica visível no topo, com o caminho de volta. */

@@ -405,3 +405,12 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .alt-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; flex: 1; align-content: flex-start; }
 .tchip { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .alt-card .btn { align-self: flex-start; }
+
+/* Trava da meta */
+fieldset.lockable { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.lockable[disabled] { opacity: .6; }
+fieldset.lockable[disabled] .chip { cursor: not-allowed; }
+.lock-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; border: 1px dashed var(--border); font-size: 13.5px; }
+.lock-bar.locked { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+.goal-card { padding: 12px 16px; }
+.goal-card.warn { border: 1.5px solid #d9a23a; }
