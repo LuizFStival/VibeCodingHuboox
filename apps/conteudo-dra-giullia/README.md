@@ -18,6 +18,7 @@ Pesquisador de pautas → Copywriter → Revisor CFO → Diretor de arte → apr
 ## Como a Giullia usa
 Guia sem termos técnicos: [`GUIA-DA-GIULLIA.md`](GUIA-DA-GIULLIA.md). Ela recebe esta pasta em zip, descompacta e abre no **Codex** (app do ChatGPT, "trabalhar com uma pasta do computador"). A partir da v2 a máquina é o **Estúdio Giu**: começa com boas-vindas e menu, tem onboarding, uma equipe de mascotes (Íris, Clara, Lia, Nina, Bia) e um fluxo de 9 etapas com aprovações. Ver [`CHANGELOG.md`](CHANGELOG.md).
 - `AGENTS.md`: instruções completas (vale para Codex e Claude).
+- `painel.html` (gerado por `scripts/painel.js`, fora do Git e incluído no zip): painel visual que só mostra o andamento e os posts.
 - `estudio/`: estado (`estado.json`), onboarding, equipe, fluxo e ajuda.
 - `CLAUDE.md` + `.claude/skills/`: atalhos do Claude (`/comecar`, `/pautas`, `/criar-post`, `/revisar-post`, `/atualizar-ficha`, `/ajuda`).
 - As fontes estão em `assets/fontes/`: depois do `npm install` e do `npx playwright install chromium`, o render funciona sem internet.

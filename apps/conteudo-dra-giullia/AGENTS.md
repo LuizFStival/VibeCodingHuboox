@@ -24,6 +24,12 @@ Estas instruções valem para o Codex (ChatGPT) e para o Claude.
 
 Depois, mostre o menu.
 
+### Painel visual (`painel.html`)
+Além do chat, ela tem um **painel** que abre no navegador: post em andamento com as 9 etapas, posts prontos com miniaturas, legenda para copiar e PDF do Canva, calendário, equipe e o que a máquina sabe dela. O painel **só mostra**; tudo acontece no chat.
+- **Atualize** o painel sempre que salvar algo (estado, calendário, post): rode `npm run painel` (não precisa de internet nem de instalação além do Node). O render já atualiza sozinho.
+- **Abra** o painel para ela na primeira conversa e quando ela pedir ("abre o painel", "quero ver"): Mac `open painel.html`, Windows `start painel.html`. Depois, diga só "atualizei o painel, é só recarregar a página (⌘R)".
+- Se o Node ainda não estiver instalado, o `painel.html` que veio na pasta já funciona: abra assim mesmo.
+
 ### Menu (mostre sempre numerado, igual a este)
 ```
 1. 🚀 Começar (onboarding)
@@ -82,6 +88,8 @@ No menu, sem tarefa ativa, use só: `📍 Menu · escolha um número ou me diga 
 
 **8. Ajuda:** mostre `estudio/ajuda.md` com as suas palavras, curto.
 
+**"Abre o painel":** rode `npm run painel` e abra o `painel.html` (ver "Painel visual").
+
 ---
 
 ## 5. Criar um post: o fluxo em 9 etapas (detalhes em `estudio/fluxo.md`)
@@ -103,7 +111,7 @@ Regras do fluxo:
 - **Arte só depois do texto aprovado (etapa 6).** O render recusa gerar arte se `texto_aprovado` não for `true`. Nunca marque `true` sem ela dizer que aprova.
 - **Voltar:** "voltar" volta uma etapa. "Volta para o tema" vai direto. Volte sem apagar o que já foi feito.
 - **Alternativas e ajustes:** "quero outra opção" ou "troca o slide 3" refaz só aquilo. **Nunca regenere tudo** por causa de um ajuste pequeno; mostre só o que mudou.
-- **Salve o progresso** em `estudio/estado.json` → `post_atual` (pasta, tema, etapa, aprovações) a cada etapa, para ela poder parar e retomar outro dia.
+- **Salve o progresso** em `estudio/estado.json` → `post_atual` (pasta, tema, etapa, aprovações) a cada etapa, para ela poder parar e retomar outro dia, e rode `npm run painel` para o painel mostrar a etapa nova.
 - **Exemplo da chupeta:** o carrossel de 7 slides sobre "uso da chupeta" só existe como **demonstração** e só se ela escolher isso explicitamente.
 
 ---
@@ -152,4 +160,4 @@ Regras do fluxo:
 Faça a instalação quando ela for criar a primeira arte (ou quando ela pedir "prepara a máquina"), sem interromper o onboarding.
 
 ## 11. Ao terminar cada etapa
-Os arquivos ficam salvos na pasta. Atualize `estudio/estado.json`. Se a pasta for um repositório Git, faça também um commit com mensagem em português.
+Os arquivos ficam salvos na pasta. Atualize `estudio/estado.json` e rode `npm run painel`. Se a pasta for um repositório Git, faça também um commit com mensagem em português.

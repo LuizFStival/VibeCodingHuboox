@@ -11,6 +11,14 @@ O Estúdio Giu é o seu estúdio de conteúdo para o Instagram. Você conversa c
 
 Nas próximas vezes, é só abrir o Codex na mesma pasta e dizer "oi" ou "onde paramos?".
 
+## O painel
+Dentro da pasta tem o arquivo **`painel.html`**. Com dois cliques ele abre no navegador e mostra tudo de forma visual:
+- o post em andamento, com as 9 etapas e o que falta você aprovar;
+- os seus posts prontos, com as artes, o botão **Copiar legenda** e o **PDF para o Canva**;
+- o calendário da semana, a equipe e o que a máquina sabe de você.
+
+O painel só mostra. Quem cria é o chat. Deixe o painel aberto numa aba e recarregue a página (⌘R) para ver as novidades. Também dá para pedir no chat: "abre o painel".
+
 ## O menu
 1. 🚀 **Começar:** onboarding (pode refazer quando quiser)
 2. 🗓️ **Planejar minha semana:** um calendário realista, sem exigir post todo dia
@@ -57,7 +65,8 @@ No fim de cada resposta aparece onde vocês estão:
 - **"onde paramos?"** e **"ajuda"**
 
 ## Onde ficam os posts
-- Pasta `conteudos`, uma pasta por post. As artes estão em `png` (01.png, 02.png…) e a legenda em `legenda.txt`.
+- O jeito mais fácil: o **painel** (`painel.html`).
+- Ou na pasta `conteudos`, uma pasta por post. As artes estão em `png` (01.png, 02.png…) e a legenda em `legenda.txt`.
 - **Para dar o seu toque no Canva:** abra o PDF que termina em `-canva.pdf` em **Criar design → Importar arquivo**. Os textos chegam editáveis.
 - **Fotos novas:** coloque na pasta `assets/fotos` (ou anexe na conversa) e diga "usa essa foto". Se aparecer paciente, ele pergunta do termo de imagem.
 

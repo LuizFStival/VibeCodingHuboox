@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 // require() também acha um Playwright instalado globalmente (NODE_PATH)
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { montarDocumento } from "../templates/slides.js";
+import { gerarPainel } from "./painel.js";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const entrada = process.argv[2];
@@ -89,6 +90,7 @@ if (post.legenda) {
 }
 console.log(`${slides.length} arte(s) gerada(s) em ${saida}`);
 console.log(`PDF para editar no Canva: ${join(pasta, `${post.id || "post"}-canva.pdf`)}`);
+console.log(`Painel atualizado: ${gerarPainel(raiz)}`);
 if (pendentes.length) console.warn(`Foto pendente no(s) slide(s): ${pendentes.join("; ")}. Peça a foto para a Giu e preencha o campo "foto".`);
 if (estouros.length) {
   console.warn(`Atenção: texto cortado no(s) slide(s) ${estouros.join(", ")}. Encurte o texto (não diminua a fonte).`);

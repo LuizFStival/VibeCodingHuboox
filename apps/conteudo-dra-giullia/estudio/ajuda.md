@@ -23,6 +23,7 @@ Você escolhe o assunto, aprova o texto e só depois a arte é feita. Nada vai a
 - **"onde paramos?"**: mostra a etapa em que o post está.
 
 ## Onde ficam as coisas
+- **Painel visual:** o arquivo `painel.html` (dois cliques para abrir no navegador). Mostra o post em andamento, os posts prontos com botão de copiar legenda e o PDF do Canva, o calendário e a equipe. Ou peça no chat: "abre o painel".
 - Os posts: pasta `conteudos`, uma pasta por post. As artes estão em `png` e a legenda em `legenda.txt`.
 - Para editar no Canva: abra o PDF que termina em `-canva.pdf` em **Criar design → Importar arquivo**.
 - Fotos novas: coloque na pasta `assets/fotos` ou anexe na conversa.

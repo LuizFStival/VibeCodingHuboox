@@ -15,6 +15,7 @@ Explique em até 6 linhas:
 - **Como sair um post melhor:** escolher um assunto que as mães perguntam no consultório, mandar fotos reais dela e contar detalhes do dia a dia.
 - **O que ela sempre valida:** o tema, o texto (principalmente informação de saúde) e a arte. Nada é publicado sozinho: quem posta é ela.
 - **Como retomar:** é só abrir o app na mesma pasta e dizer "menu" ou "onde paramos?".
+- **O painel:** a página `painel.html` mostra tudo de forma visual (etapas, posts prontos, calendário). Abra o painel para ela agora (`open painel.html` no Mac) e diga que é só recarregar a página para ver as novidades.
 Pergunte: "Ficou claro? Posso te apresentar a equipe?"
 
 ## Bloco 2 · A equipe
