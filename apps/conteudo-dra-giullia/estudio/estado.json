@@ -1,0 +1,20 @@
+{
+  "versao": "2.0",
+  "onboarding": {
+    "concluido": false,
+    "pulado": false,
+    "data": null,
+    "blocos_feitos": []
+  },
+  "preferencias": {
+    "objetivo_principal": null,
+    "formatos": null,
+    "frequencia_semana": null,
+    "dias_preferidos": null,
+    "temas_favoritos": null,
+    "temas_evitar": null,
+    "observacoes": null
+  },
+  "post_atual": null,
+  "historico": []
+}

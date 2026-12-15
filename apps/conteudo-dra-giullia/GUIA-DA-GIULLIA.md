@@ -1,38 +1,75 @@
-# Guia da Giu: como usar a sua máquina de conteúdo
+# Guia da Giu: como usar o Estúdio Giu
 
-Você conversa com a máquina como num WhatsApp. Ela conhece você, o seu jeito de falar e as regras do CFO, e devolve os posts prontos: artes, legenda e um arquivo para editar no Canva.
+O Estúdio Giu é o seu estúdio de conteúdo para o Instagram. Você conversa como num WhatsApp e cria os posts **junto com ele, etapa por etapa**: você escolhe o assunto, aprova o texto e só depois a arte é feita. Nada vai ao ar sem o seu ok, e quem publica é sempre você.
 
 ## Preparar (uma vez só, a equipe Huboox faz junto com você)
-1. **Baixe a pasta da máquina** (o arquivo `.zip` que a equipe enviou) e guarde em **Documentos**.
-2. **Descompacte:** clique com o botão direito no arquivo → **Extrair tudo** (no Mac, é só dar dois cliques). Vai aparecer a pasta `conteudo-dra-giullia`.
-3. **Instale o app do Codex** no computador e entre com a mesma conta que você usa no ChatGPT.
+1. **Baixe a pasta** (o arquivo `.zip` que a equipe enviou) e guarde em **Documentos**.
+2. **Descompacte:** botão direito no arquivo → **Extrair tudo** (no Mac, dois cliques). Vai aparecer a pasta `conteudo-dra-giullia`.
+3. **Instale o app do Codex** e entre com a mesma conta que você usa no ChatGPT.
 4. No Codex, escolha **trabalhar com uma pasta do computador** e selecione a pasta `conteudo-dra-giullia`.
-5. Escreva: **"Prepara a máquina para eu usar"**. Na primeira vez ele instala o que precisa sozinho (leva alguns minutos). Se ele pedir permissão para rodar alguma coisa, pode aceitar.
+5. Escreva **"oi"**. O Estúdio se apresenta, oferece um onboarding rápido (uns 5 minutos) e mostra o menu. Se ele pedir permissão para instalar ou rodar alguma coisa, pode aceitar.
 
-Pronto. Nas próximas vezes, é só abrir o Codex na mesma pasta e pedir.
+Nas próximas vezes, é só abrir o Codex na mesma pasta e dizer "oi" ou "onde paramos?".
 
-## A rotina da semana
-1. **Segunda: peça as ideias.** Escreva "me dá ideias para a semana". Ele traz 6 temas, recomenda 2 e lista as fotos e vídeos para você gravar no dia de captação.
-2. **Escolha e peça o post.** Ex.: "cria um carrossel sobre chupeta, quando tirar". Em poucos minutos ele gera os slides, a legenda e o arquivo para o Canva.
-3. **Ajuste do seu jeito.** "Troca o título do slide 2", "usa a minha foto de jaleco rosa", "deixa a legenda mais curta". Ele refaz.
-4. **Onde ficam os posts:** dentro da pasta `conteudos`, uma pasta por post. As artes estão em `png` (01.png, 02.png…) e a legenda em `legenda.txt`.
-5. **Quer dar o seu toque?** Abra o PDF que termina em `-canva.pdf` no Canva: **Criar design → Importar arquivo**. Os textos chegam editáveis.
-6. **Poste** os PNGs (ou o que você exportou do Canva) com a legenda.
+## O menu
+1. 🚀 **Começar:** onboarding (pode refazer quando quiser)
+2. 🗓️ **Planejar minha semana:** um calendário realista, sem exigir post todo dia
+3. 💡 **Me dê 3 ideias:** três temas com o gancho e o porquê
+4. ✍️ **Criar um post:** o passo a passo de 9 etapas
+5. 🔍 **Revisar um post:** cole um texto seu e receba os ajustes
+6. 📅 **Ver calendário:** o planejamento e em que pé está cada post
+7. 🪪 **Ajustar identidade:** mudar algo sobre você (curso novo, horário, assunto para evitar)
+8. ❓ **Ajuda**
 
-## Outras coisas que você pode pedir
-- **Fotos novas:** coloque as fotos na pasta `assets/fotos` (ou anexe na conversa) e diga "usa essa foto". Se aparecer paciente, ele vai perguntar do termo de imagem.
-- **Contar uma novidade:** "terminei o curso de laser" ou "agora atendo também aos sábados". Ele mostra o antes e depois e só muda com o seu ok.
-- **Stories:** "faz 3 stories com enquete sobre escovação".
+Responda com o número ou com as suas palavras.
 
-## Regras que a máquina sempre segue
+## A equipe
+São assistentes de IA, cada uma cuida de uma etapa:
+- **Íris** 🗓️ estratégia: ideias, calendário e o gancho do post
+- **Clara** 🔬 checagem técnica: organiza a informação de saúde e mostra o que **você** precisa validar (ela não é dentista)
+- **Lia** ✍️ texto: os slides e a legenda no seu jeito
+- **Nina** 🎨 arte: as imagens com a sua identidade visual
+- **Bia** ✅ revisão e publicação: regras do CFO, conferência final e checklist para postar
+
+## Como um post nasce (as 9 etapas)
+1. **Objetivo:** para que serve o post (educar, ser salvo, ser compartilhado, gerar confiança)
+2. **Ideias:** três opções de tema
+3. **Tema:** você escolhe
+4. **Briefing:** a Clara mostra o que o post vai dizer e o que você precisa validar
+5. **Texto:** a Lia escreve os slides e a legenda; a Bia revisa as regras do CFO
+6. **Sua aprovação do texto** ✋
+7. **Arte:** a Nina monta as imagens
+8. **Conferência:** você vê as artes, a legenda e o arquivo para o Canva e aprova ✋
+9. **Publicação:** checklist para postar e os números para acompanhar
+
+No fim de cada resposta aparece onde vocês estão:
+```
+📍 Etapa 5 de 9 · Roteiro e legenda · com Lia ✍️
+➡️ Próximo: você aprovar o texto
+```
+
+## O que você pode dizer em qualquer momento
+- **"aprovo"**: segue para a próxima etapa
+- **"quero outra opção"**: refaz só a etapa atual
+- **"voltar"**: volta uma etapa sem perder nada
+- **"troca o slide 2"**, **"legenda mais curta"**: ajusta só aquele pedaço
+- **"menu"**: pausa o post (ele fica salvo para continuar depois)
+- **"onde paramos?"** e **"ajuda"**
+
+## Onde ficam os posts
+- Pasta `conteudos`, uma pasta por post. As artes estão em `png` (01.png, 02.png…) e a legenda em `legenda.txt`.
+- **Para dar o seu toque no Canva:** abra o PDF que termina em `-canva.pdf` em **Criar design → Importar arquivo**. Os textos chegam editáveis.
+- **Fotos novas:** coloque na pasta `assets/fotos` (ou anexe na conversa) e diga "usa essa foto". Se aparecer paciente, ele pergunta do termo de imagem.
+
+## Regras que o Estúdio sempre segue
 - Você aparece como **especializanda em Odontopediatria** até registrar o título.
 - Sem preço, promoção, "agende já" ou promessa de resultado.
 - Toda legenda educativa termina com **Dra. Giullia Campioni | CRO-PR 39945**.
-- Informação de saúde nova só vai ao ar com o seu ok.
+- Informação de saúde só vai ao ar com o seu ok.
 - Nada de rosto criado ou alterado por IA: só fotos reais suas.
 
 ## Se um dia quiser usar o Claude
-A mesma pasta funciona no app do Claude (aba Code). Lá ainda dá para usar os atalhos `/pautas`, `/criar-post` e `/atualizar-ficha`.
+A mesma pasta funciona no app do Claude (aba Code). Lá ainda dá para usar atalhos como `/criar-post` e `/pautas`.
 
 ## Dúvidas
 Fale com a equipe Huboox.

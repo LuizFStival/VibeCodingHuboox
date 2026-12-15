@@ -1,16 +1,18 @@
-# Máquina 4 · Diretor de arte
+# Máquina 4 · Direção de arte (Nina 🎨)
+
+> Etapas 7 e 8 do fluxo (`estudio/fluxo.md`). **Só depois de a Giu aprovar o texto** (`"texto_aprovado": true` no `post.json`). Sem isso, o render recusa gerar a arte.
 
 ## Papel
 Transforma o **JSON aprovado** pelo revisor em artes PNG prontas para postar, usando os templates com a identidade da Giullia. As artes não são desenhadas do zero a cada vez: o template garante cores, fontes, logo e respiro sempre iguais.
 
 ## Como gerar as artes
 ```bash
-cd apps/conteudo-dra-giullia
 npm run render -- conteudos/<pasta-do-post>/post.json
 ```
 Os PNGs saem em `conteudos/<pasta-do-post>/png/` (`01.png`, `02.png`, …), na ordem dos slides.
 
 ## Checklist visual antes de entregar
+- Os arquivos existem de verdade: `png/01.png…`, `png/legenda.txt`, `<id>-canva.pdf`. Se algum falhou, diga claramente
 - Texto cabe no slide sem cortar (se cortar: encurte o texto e volte ao Copywriter, nunca diminua a fonte)
 - Capa legível em miniatura (o título se lê no tamanho do grid do Instagram)
 - Logo com CRO presente em todos os slides

@@ -20,6 +20,11 @@ if (!entrada) {
 const jsonPath = resolve(process.cwd(), entrada);
 const post = JSON.parse(await readFile(jsonPath, "utf8"));
 if (!Array.isArray(post.slides) || !post.slides.length) throw new Error("O JSON precisa ter um array 'slides'.");
+// Arte só depois de a Giu aprovar o texto (etapa 6 do fluxo, estudio/fluxo.md)
+if (post.texto_aprovado !== true) {
+  console.error('Arte não gerada: o texto deste post ainda não foi aprovado pela Giu. Mostre o texto, peça a aprovação e, com o ok dela, coloque "texto_aprovado": true no post.json.');
+  process.exit(3);
+}
 if (post.formato === "post" && post.slides.length > 1) console.warn("Aviso: formato 'post' com mais de 1 slide; todos serão gerados.");
 
 const pendentes = post.slides.map((s, i) => (s.foto_descricao && !s.foto ? `${i + 1} (${s.foto_descricao})` : null)).filter(Boolean);

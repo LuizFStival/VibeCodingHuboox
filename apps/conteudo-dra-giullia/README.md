@@ -16,20 +16,23 @@ Pesquisador de pautas → Copywriter → Revisor CFO → Diretor de arte → apr
 | [Prévia para validação](https://claude.ai/artifact/GMkz34zcEbRHJHCK7G4jo5) | Os 3 carrosséis de exemplo, com avaliação por carrossel, para a Giullia aprovar |
 
 ## Como a Giullia usa
-Guia sem termos técnicos: [`GUIA-DA-GIULLIA.md`](GUIA-DA-GIULLIA.md). Ela recebe esta pasta em zip, descompacta no computador e abre no **Codex** (app do ChatGPT, "trabalhar com uma pasta do computador"), do mesmo jeito que testamos a máquina da Bike51. Ela pede em linguagem normal ("me dá ideias para a semana", "cria um carrossel sobre…").
-- `AGENTS.md`: instruções completas para o Codex (pautas, criar post, atualizar ficha, instalação).
-- `CLAUDE.md` + `.claude/skills/`: as mesmas regras para o Claude, com os atalhos `/pautas`, `/criar-post` e `/atualizar-ficha`, se ela migrar para o Claude.
+Guia sem termos técnicos: [`GUIA-DA-GIULLIA.md`](GUIA-DA-GIULLIA.md). Ela recebe esta pasta em zip, descompacta e abre no **Codex** (app do ChatGPT, "trabalhar com uma pasta do computador"). A partir da v2 a máquina é o **Estúdio Giu**: começa com boas-vindas e menu, tem onboarding, uma equipe de mascotes (Íris, Clara, Lia, Nina, Bia) e um fluxo de 9 etapas com aprovações. Ver [`CHANGELOG.md`](CHANGELOG.md).
+- `AGENTS.md`: instruções completas (vale para Codex e Claude).
+- `estudio/`: estado (`estado.json`), onboarding, equipe, fluxo e ajuda.
+- `CLAUDE.md` + `.claude/skills/`: atalhos do Claude (`/comecar`, `/pautas`, `/criar-post`, `/revisar-post`, `/atualizar-ficha`, `/ajuda`).
 - As fontes estão em `assets/fontes/`: depois do `npm install` e do `npx playwright install chromium`, o render funciona sem internet.
 
 ## Estrutura
 | Pasta | O que tem |
 |---|---|
 | `marca/` | Base de conhecimento, montada a partir do briefing respondido pela cliente: quem é ela, público, tom de voz, pilares e pautas, identidade visual, regras do CFO |
-| `maquinas/` | Instruções (prompts) de cada uma das 4 máquinas |
+| `maquinas/` | Instruções de cada mascote: 01 Íris, 02 Lia, 03 e 06 Bia, 04 Nina, 05 Clara |
+| `estudio/` | Estado da conversa, onboarding, equipe, fluxo de 9 etapas e ajuda |
+| `calendario/` | Planejamentos da semana |
 | `templates/` | Template visual das artes (`estilo.css`) e montagem dos tipos de slide (`slides.js`) |
 | `scripts/render.js` | Gera os PNGs a partir do JSON aprovado |
 | `assets/` | Logos (preto e branco), `fontes/` (Fraunces e Karla, OFL) e `fotos/` |
-| `conteudos/` | Um post por pasta: `post.json` + `png/` gerado |
+| `conteudos/` | Um post por pasta: `briefing.md`, `post.json` (com `texto_aprovado`), `png/`, PDF do Canva e `publicacao.md` |
 
 ## Fase 1: usar no Claude (sem automação)
 1. No claude.ai, crie um Projeto **"Dra. Giullia · Conteúdo"**.
@@ -65,7 +68,8 @@ Layouts (`"layout"` no post): `classico` (mitos), `editorial` (passo a passo) e 
 - [x] A Giullia aprovou a v2 (08/12/2026): os 3 layouts e os textos ("Amei, é a minha cara"), e confirmou que entendeu como vai usar a máquina
 - [ ] Receber as 4 fotos demonstrativas do carrossel de escovação
 - [x] Pacote em zip para ela usar no Codex, com o app na raiz (dez/2026)
-- [ ] Teste de ponta a ponta no Codex de um computador da Huboox antes de enviar
+- [x] v2 Estúdio Giu: onboarding, menu, mascotes e fluxo de 9 etapas (15/12/2026)
+- [ ] Schina retestar a v2 no Codex em pasta limpa antes de enviar
 - [ ] Onboarding com ela (instalar o Codex, abrir a pasta, primeiro post) e piloto de 3 semanas
 - [ ] Receber mais fotos dela e do consultório → `assets/fotos/` (por enquanto, as 2 do site)
 - [ ] Fotos de banco (Unsplash/Pexels): precisam de uma chave de API ou de baixar manualmente
