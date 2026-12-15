@@ -12,6 +12,7 @@ Motivo: no teste de 14/12 no Codex, a máquina já entrou sugerindo um carrossel
 - **Novas máquinas:** `maquinas/05-curadoria-tecnica.md` (briefing e tabela de afirmações 🟢🟡🔴, sem fonte inventada) e `maquinas/06-publicacao.md` (checklist de publicação, texto alternativo e métricas de 2 e 7 dias).
 - Máquinas 01 a 04 alinhadas às mascotes; Íris passa a entregar 3 ideias ou um calendário realista (`calendario/`).
 - Atalhos do Claude: `/comecar`, `/pautas`, `/criar-post`, `/revisar-post`, `/atualizar-ficha`, `/ajuda` (todos seguem o `AGENTS.md`).
+- **Mac:** instalação do Node pelo instalador oficial (sem Homebrew) e o render usa o Google Chrome do computador se o navegador do Playwright não tiver sido baixado.
 - O visual, os 3 posts aprovados e as saídas (PNG, legenda, PDF para o Canva) não mudaram: re-render pixel a pixel idêntico.
 
 ### Como atualizar quem já tem a versão anterior

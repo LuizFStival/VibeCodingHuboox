@@ -52,7 +52,19 @@ const html = montarDocumento(post, {
 const htmlPath = join(saida, "_preview.html");
 await writeFile(htmlPath, html);
 
-const browser = await chromium.launch();
+// Usa o Chromium do Playwright; se ele não foi baixado, tenta o Google Chrome instalado no computador
+let browser;
+try {
+  browser = await chromium.launch();
+} catch (erro) {
+  try {
+    browser = await chromium.launch({ channel: "chrome" });
+    console.warn("Aviso: o navegador do Playwright não está instalado; usei o Google Chrome do computador. Para instalar: npx playwright install chromium");
+  } catch {
+    console.error("Não encontrei um navegador para desenhar as artes. Rode: npx playwright install chromium");
+    throw erro;
+  }
+}
 const page = await browser.newPage({ viewport: { width: 1200, height: 1400 }, deviceScaleFactor: 1 });
 await page.goto(url(htmlPath), { waitUntil: "networkidle" });
 await page.evaluate(() => document.fonts.ready);

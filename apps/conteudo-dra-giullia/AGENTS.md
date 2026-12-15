@@ -143,8 +143,11 @@ Regras do fluxo:
 - Confira os PNGs um por um antes de mostrar. Mostre as artes (ou diga a pasta exata) e diga onde está o PDF para o Canva (Canva → Criar design → Importar arquivo).
 
 ## 10. Instalação (só na primeira vez, faça você)
-1. Rode `npm install`. Se o comando `npm` não existir, o computador não tem o Node.js: instale a versão LTS (Windows: `winget install OpenJS.NodeJS.LTS`; Mac: `brew install node`). Se não conseguir sozinho, explique em passos simples: entrar em nodejs.org, baixar o botão "LTS", instalar com "Avançar" até o fim e reabrir o app.
-2. Rode `npx playwright install chromium` (baixa o navegador que desenha as artes).
+1. Rode `npm install`. Se o comando `npm` não existir, o computador não tem o Node.js:
+   - **Mac (o computador da Giu):** se `brew` existir, `brew install node`. Se não existir, não instale o Homebrew: baixe o instalador oficial com `curl -o ~/Downloads/node.pkg https://nodejs.org/dist/v22.12.0/node-v22.12.0.pkg` e abra com `open ~/Downloads/node.pkg`. Vai abrir o instalador do Mac: diga para ela clicar em "Continuar" até o fim e digitar a senha do Mac quando pedir. Depois, reabra o terminal (ou o app) e confira com `node -v`. Se o download não der, explique: entrar em nodejs.org, baixar o botão "LTS" (arquivo .pkg), abrir, "Continuar" até o fim e reabrir o app.
+   - **Windows:** `winget install OpenJS.NodeJS.LTS`.
+   - Se o app pedir permissão para acessar a internet ou instalar, explique em uma frase por que precisa e peça para ela aceitar.
+2. Rode `npx playwright install chromium` (baixa o navegador que desenha as artes, uns 150 MB). Se falhar mas houver Google Chrome instalado, o render pode usar o Chrome: avise o que aconteceu.
 3. As fontes já estão em `assets/fontes/`: depois de instalado, o render funciona sem internet.
 Faça a instalação quando ela for criar a primeira arte (ou quando ela pedir "prepara a máquina"), sem interromper o onboarding.
 
